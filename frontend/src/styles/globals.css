@@ -1,0 +1,316 @@
+@import 'antd/dist/reset.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --medical-primary: #1890ff;
+    --medical-success: #52c41a;
+    --medical-warning: #faad14;
+    --medical-error: #f5222d;
+    --medical-bg: #f0f2f5;
+    --medical-dark: #001529;
+    --medical-text: #262626;
+    --medical-text-secondary: #8c8c8c;
+    --sidebar-width: 250px;
+    --header-height: 64px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+        'Helvetica Neue', Arial, sans-serif;
+    background-color: var(--medical-bg);
+    color: var(--medical-text);
+    line-height: 1.6;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* Ant Design customization */
+.ant-layout {
+    min-height: 100vh;
+}
+
+.ant-layout-sider {
+    background: var(--medical-dark) !important;
+}
+
+.ant-layout-header {
+    background: #fff !important;
+    padding: 0 24px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.ant-menu-dark {
+    background: var(--medical-dark) !important;
+}
+
+/* Custom classes */
+.page-container {
+    padding: 24px;
+    min-height: calc(100vh - var(--header-height));
+}
+
+.page-header {
+    margin-bottom: 24px;
+}
+
+.page-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--medical-text);
+    margin: 0;
+}
+
+.page-subtitle {
+    font-size: 14px;
+    color: var(--medical-text-secondary);
+    margin-top: 4px;
+}
+
+/* Cards */
+.medical-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.medical-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+}
+
+.medical-card-clickable {
+    cursor: pointer;
+}
+
+.medical-card-clickable:active {
+    transform: translateY(0);
+}
+
+/* Stats card */
+.stats-card {
+    padding: 20px;
+    background: linear-gradient(135deg, var(--medical-primary) 0%, #096dd9 100%);
+    color: white;
+    border-radius: 8px;
+}
+
+.stats-card-success {
+    background: linear-gradient(135deg, var(--medical-success) 0%, #389e0d 100%);
+}
+
+.stats-card-warning {
+    background: linear-gradient(135deg, var(--medical-warning) 0%, #d48806 100%);
+}
+
+.stats-card-error {
+    background: linear-gradient(135deg, var(--medical-error) 0%, #cf1322 100%);
+}
+
+/* XRay Viewer */
+.xray-viewer {
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 600px;
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+}
+
+.xray-viewer img {
+    max-width: 100%;
+    max-height: 600px;
+    object-fit: contain;
+}
+
+.xray-controls {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(10px);
+    padding: 12px 20px;
+    border-radius: 24px;
+    display: flex;
+    gap: 12px;
+    z-index: 10;
+}
+
+.xray-controls button {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.xray-controls button:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Diagnosis Badge */
+.diagnosis-badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 14px;
+    backdrop-filter: blur(10px);
+    z-index: 10;
+}
+
+.diagnosis-badge-normal {
+    background: rgba(82, 196, 26, 0.2);
+    color: #52c41a;
+    border: 2px solid #52c41a;
+}
+
+.diagnosis-badge-pathology {
+    background: rgba(245, 34, 45, 0.2);
+    color: #f5222d;
+    border: 2px solid #f5222d;
+}
+
+/* Patient card */
+.patient-card {
+    padding: 20px;
+    cursor: pointer;
+}
+
+.patient-card-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.patient-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--medical-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.patient-info {
+    flex: 1;
+}
+
+.patient-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--medical-text);
+    margin-bottom: 4px;
+}
+
+.patient-meta {
+    font-size: 14px;
+    color: var(--medical-text-secondary);
+}
+
+/* Status badges */
+.status-badge {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-active {
+    background: #f6ffed;
+    color: #52c41a;
+    border: 1px solid #b7eb8f;
+}
+
+.status-pending {
+    background: #fffbe6;
+    color: #faad14;
+    border: 1px solid #ffe58f;
+}
+
+.status-completed {
+    background: #e6f7ff;
+    color: #1890ff;
+    border: 1px solid #91d5ff;
+}
+
+.status-analyzing {
+    background: #f9f0ff;
+    color: #722ed1;
+    border: 1px solid #d3adf7;
+}
+
+/* Loading */
+.loading-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .page-container {
+        padding: 16px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
