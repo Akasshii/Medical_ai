@@ -103,7 +103,7 @@ func main() {
 		{
 			upload.POST("", authMiddleware.Authenticate(), uploadHandler.UploadImage)
 			upload.GET("/patient/:patientId", authMiddleware.Authenticate(), uploadHandler.GetPatientImages)
-			upload.GET("/image/:id", authMiddleware.Authenticate(), uploadHandler.ServeImage)
+			upload.GET("/image/:id", uploadHandler.ServeImage) // Публичный доступ для отображения в <img>
 			upload.DELETE("/image/:id", authMiddleware.Authenticate(), uploadHandler.DeleteImage)
 		}
 	}

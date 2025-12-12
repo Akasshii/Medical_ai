@@ -164,22 +164,27 @@ func (h *UploadHandler) GetPatientImages(c *gin.Context) {
 // ServeImage отдает файл изображения
 func (h *UploadHandler) ServeImage(c *gin.Context) {
 	imageID := c.Param("id")
+	log.Printf("[ServeImage] Запрос изображения: %s", imageID)
 
 	image, err := h.imageUseCase.GetImageByID(imageID)
 	if err != nil {
+		log.Printf("[ServeImage] Изображение не найдено в БД: %v", err)
 		c.JSON(http.StatusNotFound, ErrorResponse{Error: "image not found"})
 		return
 	}
 
 	// Формируем полный путь к файлу
 	fullPath := filepath.Join(h.uploadDir, image.PatientID, image.FileName)
+	log.Printf("[ServeImage] Полный путь к файлу: %s", fullPath)
 
 	// Проверяем существование файла
 	if _, err := os.Stat(fullPath); os.IsNotExist(err) {
+		log.Printf("[ServeImage] Файл не найден на диске: %s", fullPath)
 		c.JSON(http.StatusNotFound, ErrorResponse{Error: "file not found"})
 		return
 	}
 
+	log.Printf("[ServeImage] Отправляем файл: %s", fullPath)
 	c.File(fullPath)
 }
 

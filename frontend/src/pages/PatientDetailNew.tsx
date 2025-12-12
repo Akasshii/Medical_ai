@@ -242,27 +242,22 @@ export const PatientDetailNewPage = () => {
             label: 'История визитов',
             children: (
               <Card className="medical-card" bordered={false}>
-                <Empty
-                  description="История визитов будет доступна в следующих версиях"
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                >
-                  <Timeline
-                    items={[
-                      {
-                        color: 'blue',
-                        children: (
-                          <div>
-                            <Text strong>Первичный прием</Text>
-                            <br />
-                            <Text type="secondary">
-                              {formatDate(patient.createdAt)}
-                            </Text>
-                          </div>
-                        ),
-                      },
-                    ]}
-                  />
-                </Empty>
+                <Timeline
+                  items={[
+                    {
+                      color: 'blue',
+                      children: (
+                        <div>
+                          <Text strong>Первичный прием</Text>
+                          <br />
+                          <Text type="secondary">
+                            {formatDate(patient.createdAt)}
+                          </Text>
+                        </div>
+                      ),
+                    },
+                  ]}
+                />
               </Card>
             ),
           },
