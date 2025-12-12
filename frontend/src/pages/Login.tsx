@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, Card, Form, Input, Space, Typography, message } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
+import { authApi } from '@/api/auth.api'
 import { ROUTES } from '@/utils/constants'
 
 const { Title, Text } = Typography
@@ -14,20 +15,17 @@ export const LoginPage = () => {
   const handleSubmit = async (values: { email: string; password: string }) => {
     setLoading(true)
     try {
+      const response = await authApi.login({
+        email: values.email,
+        password: values.password,
+      })
 
-      setAuth(
-        {
-          id: 'mock-user',
-          email: values.email,
-          name: 'Демонстрационный врач',
-          role: 'radiologist',
-          createdAt: new Date().toISOString(),
-        },
-        'mock-token',
-        'mock-refresh'
-      )
+      setAuth(response.user, response.token)
       message.success('Успешный вход')
       navigate(ROUTES.DASHBOARD)
+    } catch (error: any) {
+      console.error('Login error:', error)
+      message.error(error.response?.data?.error || 'Ошибка входа')
     } finally {
       setLoading(false)
     }

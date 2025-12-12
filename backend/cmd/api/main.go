@@ -1,0 +1,106 @@
+package main
+
+import (
+	"log"
+	"medical-ai-backend/internal/config"
+	"medical-ai-backend/internal/handler"
+	"medical-ai-backend/internal/middleware"
+	"medical-ai-backend/internal/repository"
+	"medical-ai-backend/internal/usecase"
+	"medical-ai-backend/pkg/database"
+	"medical-ai-backend/pkg/jwt"
+
+	"github.com/gin-gonic/gin"
+)
+
+func main() {
+	// Загружаем конфигурацию
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal("Failed to load config:", err)
+	}
+
+	// Подключаемся к БД
+	db, err := database.NewPostgresDB(database.Config{
+		Host:     cfg.Database.Host,
+		Port:     cfg.Database.Port,
+		User:     cfg.Database.User,
+		Password: cfg.Database.Password,
+		DBName:   cfg.Database.DBName,
+		SSLMode:  cfg.Database.SSLMode,
+	})
+	if err != nil {
+		log.Fatal("Failed to connect to database:", err)
+	}
+	defer db.Close()
+
+	log.Println("Successfully connected to database")
+	log.Printf("CORS allowed origins: %v", cfg.CORS.AllowedOrigins)
+
+	// Инициализируем JWT Manager
+	jwtManager := jwt.NewManager(cfg.JWT.Secret, cfg.JWT.ExpirationHours)
+
+	// Инициализируем репозитории
+	userRepo := repository.NewUserRepository(db)
+	patientRepo := repository.NewPatientRepository(db)
+
+	// Инициализируем use cases
+	authUseCase := usecase.NewAuthUseCase(userRepo, jwtManager)
+	patientUseCase := usecase.NewPatientUseCase(patientRepo)
+
+	// Инициализируем handlers
+	authHandler := handler.NewAuthHandler(authUseCase)
+	patientHandler := handler.NewPatientHandler(patientUseCase)
+
+	// Инициализируем middleware
+	authMiddleware := middleware.NewAuthMiddleware(jwtManager)
+
+	// Настраиваем Gin
+	gin.SetMode(cfg.Server.Mode)
+	router := gin.New()
+
+	// Применяем базовые middleware
+	router.Use(gin.Logger())
+	router.Use(gin.Recovery())
+
+	// Применяем CORS middleware ПЕРВЫМ
+	router.Use(middleware.CORS(cfg.CORS.AllowedOrigins))
+
+	// Health check
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(200, gin.H{
+			"status": "ok",
+			"message": "Medical AI Backend is running",
+		})
+	})
+
+	// API routes
+	api := router.Group("/api")
+	{
+		// Auth routes (публичные)
+		auth := api.Group("/auth")
+		{
+			auth.POST("/register", authHandler.Register)
+			auth.POST("/login", authHandler.Login)
+			auth.GET("/me", authMiddleware.Authenticate(), authHandler.GetMe)
+		}
+
+		// Patient routes (защищенные)
+		patients := api.Group("/patients")
+		{
+			// GET не требует аутентификации для OPTIONS
+			patients.GET("", authMiddleware.Authenticate(), patientHandler.GetAllPatients)
+			patients.POST("", authMiddleware.Authenticate(), patientHandler.CreatePatient)
+			patients.GET("/:id", authMiddleware.Authenticate(), patientHandler.GetPatient)
+			patients.PUT("/:id", authMiddleware.Authenticate(), patientHandler.UpdatePatient)
+			patients.DELETE("/:id", authMiddleware.Authenticate(), patientHandler.DeletePatient)
+		}
+	}
+
+	// Запускаем сервер
+	address := ":" + cfg.Server.Port
+	log.Printf("Server starting on %s", address)
+	if err := router.Run(address); err != nil {
+		log.Fatal("Failed to start server:", err)
+	}
+}
