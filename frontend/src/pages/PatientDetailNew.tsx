@@ -327,15 +327,66 @@ export const PatientDetailNewPage = () => {
           },
           {
             key: 'analysis',
-            label: 'Анализы и заключения',
+            label: 'AI Анализ снимков',
             children: (
               <Card className="medical-card" bordered={false}>
-                <Space direction="vertical" size="large" style={{ width: '100%' }}>
+                {images.length > 0 ? (
+                  <Space direction="vertical" size="large" style={{ width: '100%' }}>
+                    <Card
+                      type="inner"
+                      title="🤖 AI Анализ (демо - в разработке)"
+                      style={{ background: '#f6f9fc' }}
+                    >
+                      <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+                        <div>
+                          <Text strong style={{ fontSize: 16 }}>Предварительный диагноз:</Text>
+                          <div style={{ marginTop: 8, padding: 12, background: 'white', borderRadius: 4 }}>
+                            <Text>
+                              На рентгенограмме визуализируются нормальные анатомические структуры.
+                              Костная ткань без видимых патологических изменений.
+                              Суставные щели не изменены.
+                            </Text>
+                          </div>
+                        </div>
+
+                        <div>
+                          <Text strong style={{ fontSize: 16 }}>Обнаруженные особенности:</Text>
+                          <ul style={{ marginTop: 8, marginLeft: 20 }}>
+                            <li>✓ Четкая визуализация костных структур</li>
+                            <li>✓ Нормальная плотность костной ткани</li>
+                            <li>✓ Отсутствие признаков воспаления</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <Text strong style={{ fontSize: 16 }}>Рекомендации:</Text>
+                          <div style={{ marginTop: 8, padding: 12, background: '#e6f7ff', borderRadius: 4, border: '1px solid #91d5ff' }}>
+                            <Text>
+                              Продолжить наблюдение. Повторное исследование через 6 месяцев при наличии жалоб.
+                            </Text>
+                          </div>
+                        </div>
+
+                        <div style={{ marginTop: 16, padding: 12, background: '#fff7e6', borderRadius: 4, border: '1px solid #ffd591' }}>
+                          <Text type="warning" style={{ fontSize: 12 }}>
+                            ⚠️ Это демонстрационный AI-анализ. Функция находится в разработке.
+                            Реальные медицинские заключения должны быть подтверждены врачом-специалистом.
+                          </Text>
+                        </div>
+                      </Space>
+                    </Card>
+                  </Space>
+                ) : (
                   <Empty
-                    description="Анализы и заключения пока не добавлены"
+                    description="Загрузите рентгеновские снимки для AI-анализа"
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  />
-                </Space>
+                  >
+                    <Text type="secondary">
+                      После загрузки снимков на вкладке "Рентгеновские снимки",
+                      здесь появится автоматический AI-анализ изображений
+                    </Text>
+                  </Empty>
+                )}
               </Card>
             ),
           },
