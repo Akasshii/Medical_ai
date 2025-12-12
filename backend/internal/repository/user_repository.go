@@ -85,3 +85,43 @@ func (r *UserRepository) EmailExists(email string) (bool, error) {
 	err := r.db.QueryRow(query, email).Scan(&exists)
 	return exists, err
 }
+
+func (r *UserRepository) Update(user *domain.User) error {
+	query := `
+		UPDATE users
+		SET email = $1, name = $2, role = $3
+		WHERE id = $4
+	`
+	result, err := r.db.Exec(query, user.Email, user.Name, user.Role, user.ID)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return errors.New("user not found")
+	}
+
+	return nil
+}
+
+func (r *UserRepository) Delete(id string) error {
+	query := `DELETE FROM users WHERE id = $1`
+	result, err := r.db.Exec(query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return errors.New("user not found")
+	}
+
+	return nil
+}

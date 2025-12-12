@@ -24,8 +24,3 @@ type RegisterRequest struct {
 	Name     string `json:"name" binding:"required"`
 	Role     string `json:"role"`
 }
-
-type AuthResponse struct {
-	Token string `json:"token"`
-	User  User   `json:"user"`
-}

@@ -2,7 +2,7 @@ import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
 import { MainLayout } from '@/components/layout/MainLayout'
 import { DashboardPage } from '@/pages/Dashboard'
 import { PatientsPage } from '@/pages/Patients'
-import { PatientDetailPage } from '@/pages/PatientDetail'
+import { PatientDetailNewPage } from '@/pages/PatientDetailNew'
 import { AnalysisPage } from '@/pages/Analysis'
 import { ReportsSystemPage } from '@/pages/ReportsSystem'
 import { ReportsPatientsPage } from '@/pages/ReportsPatients'
@@ -32,7 +32,7 @@ export const router = createBrowserRouter([
     children: [
       { path: ROUTES.DASHBOARD, element: <DashboardPage /> },
       { path: ROUTES.PATIENTS, element: <PatientsPage /> },
-      { path: ROUTES.PATIENT_DETAIL, element: <PatientDetailPage /> },
+      { path: ROUTES.PATIENT_DETAIL, element: <PatientDetailNewPage /> },
       { path: ROUTES.ANALYSIS, element: <AnalysisPage /> },
       { path: ROUTES.REPORTS_SYSTEM, element: <ReportsSystemPage /> },
       { path: ROUTES.REPORTS_PATIENTS, element: <ReportsPatientsPage /> },

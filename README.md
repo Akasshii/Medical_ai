@@ -46,19 +46,41 @@
 - Фото (опционально)
 - Дата последнего визита (опционально)
 
-## Быстрый старт
+## 🚀 Быстрый старт (самый простой способ)
+
+```bash
+# Запустить всё одной командой
+./START.sh
+```
+
+Скрипт автоматически:
+- ✅ Проверит окружение (Go, Node.js, PostgreSQL)
+- ✅ Скомпилирует и запустит backend
+- ✅ Установит зависимости и запустит frontend
+- ✅ Покажет все нужные ссылки
+
+**Остановить всё:**
+```bash
+./STOP.sh
+```
+
+## 📱 Доступ к приложению
+
+- **Frontend:** http://localhost:3000
+- **Backend API:** http://localhost:8080
+- **Health check:** http://localhost:8080/health
+
+**Тестовый пользователь:**
+- Email: `doctor@test.com`
+- Password: `password123`
+
+## 🛠️ Ручной запуск (если нужен больший контроль)
 
 ### 1. Запуск Backend
 
 ```bash
 cd backend
-
-# Проверьте настройки подключения к БД в .env
-cat .env
-
-# Запустите сервер
-go run cmd/api/main.go
-# или используйте скомпилированный бинарник
+go build -o bin/server ./cmd/api/main.go
 ./bin/server
 ```
 
@@ -68,15 +90,11 @@ Backend будет доступен на **http://localhost:8080**
 
 ```bash
 cd frontend
-
-# Установите зависимости (первый раз)
-npm install
-
-# Запустите dev-сервер
+npm install  # только первый раз
 npm run dev
 ```
 
-Frontend будет доступен на **http://localhost:5173**
+Frontend будет доступен на **http://localhost:3000**
 
 ## API Endpoints
 

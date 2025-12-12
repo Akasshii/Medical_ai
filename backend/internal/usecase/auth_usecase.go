@@ -4,26 +4,25 @@ import (
 	"errors"
 	"fmt"
 	"medical-ai-backend/internal/domain"
-	"medical-ai-backend/internal/repository"
 	"medical-ai-backend/pkg/jwt"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
-type AuthUseCase struct {
-	userRepo   *repository.UserRepository
+type AuthUseCaseImpl struct {
+	userRepo   domain.UserRepository
 	jwtManager *jwt.Manager
 }
 
-func NewAuthUseCase(userRepo *repository.UserRepository, jwtManager *jwt.Manager) *AuthUseCase {
-	return &AuthUseCase{
+func NewAuthUseCase(userRepo domain.UserRepository, jwtManager *jwt.Manager) domain.AuthUseCase {
+	return &AuthUseCaseImpl{
 		userRepo:   userRepo,
 		jwtManager: jwtManager,
 	}
 }
 
-func (uc *AuthUseCase) Register(req domain.RegisterRequest) (*domain.AuthResponse, error) {
+func (uc *AuthUseCaseImpl) Register(req domain.RegisterRequest) (*domain.AuthResponse, error) {
 	// Проверяем, не занят ли email
 	exists, err := uc.userRepo.EmailExists(req.Email)
 	if err != nil {
@@ -72,7 +71,7 @@ func (uc *AuthUseCase) Register(req domain.RegisterRequest) (*domain.AuthRespons
 	}, nil
 }
 
-func (uc *AuthUseCase) Login(req domain.LoginRequest) (*domain.AuthResponse, error) {
+func (uc *AuthUseCaseImpl) Login(req domain.LoginRequest) (*domain.AuthResponse, error) {
 	// Ищем пользователя
 	user, err := uc.userRepo.GetByEmail(req.Email)
 	if err != nil {
@@ -96,6 +95,6 @@ func (uc *AuthUseCase) Login(req domain.LoginRequest) (*domain.AuthResponse, err
 	}, nil
 }
 
-func (uc *AuthUseCase) GetUserByID(id string) (*domain.User, error) {
+func (uc *AuthUseCaseImpl) GetUserByID(id string) (*domain.User, error) {
 	return uc.userRepo.GetByID(id)
 }
