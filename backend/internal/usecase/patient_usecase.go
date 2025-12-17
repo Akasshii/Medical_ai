@@ -3,21 +3,20 @@ package usecase
 import (
 	"fmt"
 	"medical-ai-backend/internal/domain"
-	"medical-ai-backend/internal/repository"
 	"time"
 )
 
-type PatientUseCase struct {
-	patientRepo *repository.PatientRepository
+type PatientUseCaseImpl struct {
+	patientRepo domain.PatientRepository
 }
 
-func NewPatientUseCase(patientRepo *repository.PatientRepository) *PatientUseCase {
-	return &PatientUseCase{
+func NewPatientUseCase(patientRepo domain.PatientRepository) domain.PatientUseCase {
+	return &PatientUseCaseImpl{
 		patientRepo: patientRepo,
 	}
 }
 
-func (uc *PatientUseCase) CreatePatient(req domain.CreatePatientRequest) (*domain.Patient, error) {
+func (uc *PatientUseCaseImpl) CreatePatient(req domain.CreatePatientRequest) (*domain.Patient, error) {
 	dob, err := time.Parse("2006-01-02", req.DateOfBirth)
 	if err != nil {
 		return nil, err
@@ -61,15 +60,15 @@ func (uc *PatientUseCase) CreatePatient(req domain.CreatePatientRequest) (*domai
 	return patient, nil
 }
 
-func (uc *PatientUseCase) GetPatient(id string) (*domain.Patient, error) {
+func (uc *PatientUseCaseImpl) GetPatient(id string) (*domain.Patient, error) {
 	return uc.patientRepo.GetByID(id)
 }
 
-func (uc *PatientUseCase) GetAllPatients() ([]domain.Patient, error) {
+func (uc *PatientUseCaseImpl) GetAllPatients() ([]domain.Patient, error) {
 	return uc.patientRepo.GetAll()
 }
 
-func (uc *PatientUseCase) UpdatePatient(id string, req domain.UpdatePatientRequest) (*domain.Patient, error) {
+func (uc *PatientUseCaseImpl) UpdatePatient(id string, req domain.UpdatePatientRequest) (*domain.Patient, error) {
 	patient, err := uc.patientRepo.GetByID(id)
 	if err != nil {
 		return nil, err
@@ -116,6 +115,6 @@ func (uc *PatientUseCase) UpdatePatient(id string, req domain.UpdatePatientReque
 	return patient, nil
 }
 
-func (uc *PatientUseCase) DeletePatient(id string) error {
+func (uc *PatientUseCaseImpl) DeletePatient(id string) error {
 	return uc.patientRepo.Delete(id)
 }

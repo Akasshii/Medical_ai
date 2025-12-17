@@ -3,17 +3,16 @@ package handler
 import (
 	"log"
 	"medical-ai-backend/internal/domain"
-	"medical-ai-backend/internal/usecase"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
 type PatientHandler struct {
-	patientUseCase *usecase.PatientUseCase
+	patientUseCase domain.PatientUseCase
 }
 
-func NewPatientHandler(patientUseCase *usecase.PatientUseCase) *PatientHandler {
+func NewPatientHandler(patientUseCase domain.PatientUseCase) *PatientHandler {
 	return &PatientHandler{
 		patientUseCase: patientUseCase,
 	}

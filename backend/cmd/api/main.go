@@ -43,14 +43,17 @@ func main() {
 	// Инициализируем репозитории
 	userRepo := repository.NewUserRepository(db)
 	patientRepo := repository.NewPatientRepository(db)
+	imageRepo := repository.NewMedicalImageRepository(db)
 
 	// Инициализируем use cases
 	authUseCase := usecase.NewAuthUseCase(userRepo, jwtManager)
 	patientUseCase := usecase.NewPatientUseCase(patientRepo)
+	imageUseCase := usecase.NewMedicalImageUseCase(imageRepo)
 
 	// Инициализируем handlers
 	authHandler := handler.NewAuthHandler(authUseCase)
 	patientHandler := handler.NewPatientHandler(patientUseCase)
+	uploadHandler := handler.NewUploadHandler(imageUseCase)
 
 	// Инициализируем middleware
 	authMiddleware := middleware.NewAuthMiddleware(jwtManager)
@@ -88,14 +91,25 @@ func main() {
 		// Patient routes (защищенные)
 		patients := api.Group("/patients")
 		{
-			// GET не требует аутентификации для OPTIONS
 			patients.GET("", authMiddleware.Authenticate(), patientHandler.GetAllPatients)
 			patients.POST("", authMiddleware.Authenticate(), patientHandler.CreatePatient)
 			patients.GET("/:id", authMiddleware.Authenticate(), patientHandler.GetPatient)
 			patients.PUT("/:id", authMiddleware.Authenticate(), patientHandler.UpdatePatient)
 			patients.DELETE("/:id", authMiddleware.Authenticate(), patientHandler.DeletePatient)
 		}
+
+		// Upload routes (защищенные)
+		upload := api.Group("/upload")
+		{
+			upload.POST("", authMiddleware.Authenticate(), uploadHandler.UploadImage)
+			upload.GET("/patient/:patientId", authMiddleware.Authenticate(), uploadHandler.GetPatientImages)
+			upload.GET("/image/:id", uploadHandler.ServeImage) // Публичный доступ для отображения в <img>
+			upload.DELETE("/image/:id", authMiddleware.Authenticate(), uploadHandler.DeleteImage)
+		}
 	}
+
+	// Статические файлы (для отдачи изображений)
+	router.Static("/uploads", "./uploads")
 
 	// Запускаем сервер
 	address := ":" + cfg.Server.Port
