@@ -1,0 +1,34 @@
+# Render Blueprint - автодеплой Medical AI Backend
+# Документация: https://render.com/docs/blueprint-spec
+
+databases:
+  - name: medical-ai-db
+    databaseName: medical_ai
+    user: medical_ai_user
+    plan: free # или starter для продакшена
+    region: frankfurt # Ближе к России
+
+services:
+  - type: web
+    name: medical-ai-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    region: frankfurt
+    plan: free # или starter для продакшена
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: medical-ai-db
+          property: connectionString
+      - key: SERVER_PORT
+        value: 8080
+      - key: GIN_MODE
+        value: release
+      - key: JWT_SECRET
+        generateValue: true # Render сгенерирует случайный секрет
+      - key: JWT_EXPIRATION_HOURS
+        value: 24
+      - key: CORS_ALLOWED_ORIGINS
+        value: "*" # Замени на URL твоего мобильного приложения или фронтенда

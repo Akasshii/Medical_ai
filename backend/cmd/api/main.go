@@ -35,6 +35,11 @@ func main() {
 	defer db.Close()
 
 	log.Println("Successfully connected to database")
+
+	// Запускаем миграции (для Render/production)
+	if err := database.RunMigrations(db); err != nil {
+		log.Printf("Warning: Migration error (may be expected if tables exist): %v", err)
+	}
 	log.Printf("CORS allowed origins: %v", cfg.CORS.AllowedOrigins)
 
 	// Инициализируем JWT Manager
