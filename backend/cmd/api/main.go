@@ -49,16 +49,28 @@ func main() {
 	userRepo := repository.NewUserRepository(db)
 	patientRepo := repository.NewPatientRepository(db)
 	imageRepo := repository.NewMedicalImageRepository(db)
+	analysisResultRepo := repository.NewAnalysisResultRepository(db)
+	analysisFindingRepo := repository.NewAnalysisFindingRepository(db)
+	analysisClassificationRepo := repository.NewAnalysisClassificationRepository(db)
 
 	// Инициализируем use cases
 	authUseCase := usecase.NewAuthUseCase(userRepo, jwtManager)
 	patientUseCase := usecase.NewPatientUseCase(patientRepo)
 	imageUseCase := usecase.NewMedicalImageUseCase(imageRepo)
+	analysisUseCase := usecase.NewAnalysisUseCase(
+		analysisResultRepo,
+		analysisFindingRepo,
+		analysisClassificationRepo,
+		imageRepo,
+		cfg.MLService.URL,
+		cfg.MLService.TimeoutSeconds,
+	)
 
 	// Инициализируем handlers
 	authHandler := handler.NewAuthHandler(authUseCase)
 	patientHandler := handler.NewPatientHandler(patientUseCase)
 	uploadHandler := handler.NewUploadHandler(imageUseCase)
+	analysisHandler := handler.NewAnalysisHandler(analysisUseCase)
 
 	// Инициализируем middleware
 	authMiddleware := middleware.NewAuthMiddleware(jwtManager)
@@ -110,6 +122,18 @@ func main() {
 			upload.GET("/patient/:patientId", authMiddleware.Authenticate(), uploadHandler.GetPatientImages)
 			upload.GET("/image/:id", uploadHandler.ServeImage) // Публичный доступ для отображения в <img>
 			upload.DELETE("/image/:id", authMiddleware.Authenticate(), uploadHandler.DeleteImage)
+		}
+
+		// Analysis routes (AI-анализ)
+		analysis := api.Group("/analysis")
+		{
+			analysis.POST("/analyze", authMiddleware.Authenticate(), analysisHandler.RunAnalysis)
+			analysis.GET("/stats", authMiddleware.Authenticate(), analysisHandler.GetStats)
+			analysis.GET("/all", authMiddleware.Authenticate(), analysisHandler.GetAll)
+			analysis.GET("/image/:imageId", authMiddleware.Authenticate(), analysisHandler.GetByImageID)
+			analysis.GET("/patient/:patientId", authMiddleware.Authenticate(), analysisHandler.GetByPatientID)
+			analysis.GET("/heatmap/:id", analysisHandler.ServeHeatmap) // Публичный доступ для <img>
+			analysis.GET("/:id", authMiddleware.Authenticate(), analysisHandler.GetByID)
 		}
 	}
 

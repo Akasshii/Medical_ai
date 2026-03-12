@@ -26,3 +26,26 @@ type MedicalImageRepository interface {
 	GetByPatientID(patientID string) ([]MedicalImage, error)
 	Delete(id string) error
 }
+
+// AnalysisResultRepository определяет интерфейс для работы с результатами анализа
+type AnalysisResultRepository interface {
+	Create(result *AnalysisResult) error
+	GetByID(id string) (*AnalysisResult, error)
+	GetByImageID(imageID string) (*AnalysisResult, error)
+	GetByPatientID(patientID string) ([]AnalysisResult, error)
+	GetAll() ([]AnalysisResult, error)
+	Update(result *AnalysisResult) error
+	GetStats() (*DashboardStats, error)
+}
+
+// AnalysisFindingRepository определяет интерфейс для работы с находками анализа
+type AnalysisFindingRepository interface {
+	CreateBatch(findings []AnalysisFinding) error
+	GetByAnalysisID(analysisID string) ([]AnalysisFinding, error)
+}
+
+// AnalysisClassificationRepository определяет интерфейс для работы с классификациями
+type AnalysisClassificationRepository interface {
+	CreateBatch(classifications []AnalysisClassification) error
+	GetByAnalysisID(analysisID string) ([]AnalysisClassification, error)
+}

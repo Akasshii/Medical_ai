@@ -62,6 +62,56 @@ CREATE INDEX IF NOT EXISTS idx_medical_images_patient_id ON medical_images(patie
 CREATE INDEX IF NOT EXISTS idx_medical_images_uploaded_by ON medical_images(uploaded_by);
 
 -- =====================================================
+-- Таблица результатов AI-анализа
+-- =====================================================
+CREATE TABLE IF NOT EXISTS analysis_results (
+    id                  TEXT PRIMARY KEY,
+    image_id            TEXT NOT NULL REFERENCES medical_images(id) ON DELETE CASCADE,
+    patient_id          TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    image_type          TEXT NOT NULL DEFAULT '',
+    overall_classification TEXT NOT NULL DEFAULT '',
+    heatmap_path        TEXT,
+    processing_time_ms  INTEGER NOT NULL DEFAULT 0,
+    status              TEXT NOT NULL DEFAULT 'processing',
+    error_message       TEXT,
+    created_at          TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_analysis_results_image_id ON analysis_results(image_id);
+CREATE INDEX IF NOT EXISTS idx_analysis_results_patient_id ON analysis_results(patient_id);
+CREATE INDEX IF NOT EXISTS idx_analysis_results_status ON analysis_results(status);
+
+-- =====================================================
+-- Таблица находок (findings) анализа
+-- =====================================================
+CREATE TABLE IF NOT EXISTS analysis_findings (
+    id            TEXT PRIMARY KEY,
+    analysis_id   TEXT NOT NULL REFERENCES analysis_results(id) ON DELETE CASCADE,
+    type          TEXT NOT NULL,
+    type_ru       TEXT NOT NULL DEFAULT '',
+    severity      TEXT NOT NULL DEFAULT 'low',
+    confidence    DOUBLE PRECISION NOT NULL DEFAULT 0,
+    description   TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_analysis_findings_analysis_id ON analysis_findings(analysis_id);
+
+-- =====================================================
+-- Таблица классификаций (confidence scores по каждому классу)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS analysis_classifications (
+    id            TEXT PRIMARY KEY,
+    analysis_id   TEXT NOT NULL REFERENCES analysis_results(id) ON DELETE CASCADE,
+    class_name    TEXT NOT NULL,
+    class_name_ru TEXT NOT NULL DEFAULT '',
+    confidence    DOUBLE PRECISION NOT NULL DEFAULT 0,
+    threshold     DOUBLE PRECISION NOT NULL DEFAULT 0.5,
+    is_positive   BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX IF NOT EXISTS idx_analysis_classifications_analysis_id ON analysis_classifications(analysis_id);
+
+-- =====================================================
 -- Тестовый пользователь (опционально)
 -- Пароль: password123 (bcrypt hash)
 -- =====================================================
