@@ -1,37 +1,50 @@
 import api from './axios'
-import type { ApiResponse } from '@/types/api'
-import type { AnalysisRequest, AnalysisResult } from '@/types/analysis'
+import type { AnalysisResult, DashboardStats } from '@/types/analysis'
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
 export const analysisApi = {
-
-  analyzeImage: async (request: AnalysisRequest): Promise<AnalysisResult> => {
-    const formData = new FormData()
-    formData.append('studyId', request.studyId)
-    formData.append('image', request.imageFile)
-
-    const { data } = await api.post<ApiResponse<AnalysisResult>>(
-      '/analysis/analyze',
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      }
-    )
-    return data.data!
+  /** Запустить AI-анализ снимка */
+  analyzeImage: async (imageId: string, patientId: string): Promise<AnalysisResult> => {
+    const { data } = await api.post<AnalysisResult>('/analysis/analyze', {
+      image_id: imageId,
+      patient_id: patientId,
+    })
+    return data
   },
 
-  // Получить результат анализа
-  getAnalysisResult: async (id: string): Promise<AnalysisResult> => {
-    const { data } = await api.get<ApiResponse<AnalysisResult>>(`/analysis/${id}`)
-    return data.data!
+  /** Получить результат анализа по ID */
+  getAnalysisById: async (id: string): Promise<AnalysisResult> => {
+    const { data } = await api.get<AnalysisResult>(`/analysis/${id}`)
+    return data
   },
 
-  // Получить все анализы исследования
-  getStudyAnalyses: async (studyId: string): Promise<AnalysisResult[]> => {
-    const { data } = await api.get<ApiResponse<AnalysisResult[]>>(
-      `/analysis/study/${studyId}`
-    )
-    return data.data!
+  /** Получить анализы по изображению */
+  getAnalysesByImageId: async (imageId: string): Promise<AnalysisResult[]> => {
+    const { data } = await api.get<AnalysisResult[]>(`/analysis/image/${imageId}`)
+    return data
+  },
+
+  /** Получить анализы пациента */
+  getAnalysesByPatientId: async (patientId: string): Promise<AnalysisResult[]> => {
+    const { data } = await api.get<AnalysisResult[]>(`/analysis/patient/${patientId}`)
+    return data
+  },
+
+  /** Получить все анализы */
+  getAllAnalyses: async (): Promise<AnalysisResult[]> => {
+    const { data } = await api.get<AnalysisResult[]>('/analysis/all')
+    return data
+  },
+
+  /** Получить статистику для Dashboard */
+  getStats: async (): Promise<DashboardStats> => {
+    const { data } = await api.get<DashboardStats>('/analysis/stats')
+    return data
+  },
+
+  /** Получить URL хитмапа */
+  getHeatmapUrl: (analysisId: string): string => {
+    return `${API_BASE_URL}/analysis/heatmap/${analysisId}`
   },
 }

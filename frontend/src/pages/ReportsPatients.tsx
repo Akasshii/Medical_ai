@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Card, Col, List, Row, Space, Tag, Typography, Image, Button } from 'antd'
 import { ArrowRightOutlined } from '@ant-design/icons'
-import { mockStudies, mockAnalysisResults, mockPatients } from '@/utils/mockData'
+// TODO: переключить на реальные данные из API (отдельный этап)
+const mockStudies: any[] = []
+const mockAnalysisResults: any[] = []
+const mockPatients: any[] = []
 import { formatConfidence, formatDateTime } from '@/utils/formatters'
 import { CLASSIFICATION_LABELS, SEVERITY_COLORS, SEVERITY_LABELS } from '@/utils/constants'
 import { useNavigate } from 'react-router-dom'

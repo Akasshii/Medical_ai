@@ -1,45 +1,43 @@
-export interface AnalysisRequest {
-    studyId: string
-    imageFile: File
-  }
-  
-  export interface AnalysisResult {
-    id: string
-    studyId: string
-    classification: 'normal' | 'pathology'
-    confidence: number
-    findings: Finding[]
-    segmentationUrl?: string
-    heatmapUrl?: string
-    processingTime: number
-    aiModelVersion: string
-    createdAt: string
-  }
-  
-  export interface Finding {
-    id: string
-    type: string
-    location: string
-    severity: 'low' | 'medium' | 'high'
-    description: string
-    boundingBox?: BoundingBox
-  }
-  
-  export interface BoundingBox {
-    x: number
-    y: number
-    width: number
-    height: number
-  }
-  
-  export interface Diagnosis {
-    id: string
-    studyId: string
-    analysisId: string
-    radiologistId: string
-    diagnosis: string
-    notes?: string
-    status: 'draft' | 'final'
-    createdAt: string
-    updatedAt: string
-  }
+export interface AnalysisResult {
+  id: string
+  imageId: string
+  patientId: string
+  imageType: 'chest' | 'bone'
+  overallClassification: 'normal' | 'pathology'
+  heatmapPath: string | null
+  processingTimeMs: number
+  status: 'processing' | 'completed' | 'failed'
+  errorMessage: string | null
+  createdAt: string
+  findings: AnalysisFinding[]
+  classifications: AnalysisClassification[]
+}
+
+export interface AnalysisFinding {
+  id: string
+  analysisId: string
+  type: string
+  typeRu: string
+  severity: 'low' | 'medium' | 'high'
+  confidence: number
+  description: string
+}
+
+export interface AnalysisClassification {
+  id: string
+  analysisId: string
+  className: string
+  classNameRu: string
+  confidence: number
+  threshold: number
+  isPositive: boolean
+}
+
+export interface DashboardStats {
+  totalAnalyses: number
+  normalCount: number
+  pathologyCount: number
+  avgProcessingMs: number
+  todayCount: number
+  totalPatients: number
+}

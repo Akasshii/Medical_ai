@@ -17,6 +17,8 @@ import {
   message,
   Image,
   Divider,
+  Spin,
+  Modal,
 } from 'antd'
 import {
   ArrowLeftOutlined,
@@ -25,12 +27,18 @@ import {
   FileImageOutlined,
   UploadOutlined,
   UserOutlined,
+  ExperimentOutlined,
 } from '@ant-design/icons'
 import { Patient } from '@/types/patient'
+import type { AnalysisResult } from '@/types/analysis'
 import { patientsApi } from '@/api/patients.api'
 import { uploadApi, MedicalImage } from '@/api/upload.api'
+import { analysisApi } from '@/api/analysis.api'
+import { XRayViewer } from '@/components/analysis/XRayViewer'
+import { ConfidenceChart } from '@/components/analysis/ConfidenceChart'
+import { AnalysisCard } from '@/components/analysis/AnalysisCard'
 import { calculateAge, formatDate } from '@/utils/formatters'
-import { ROUTES } from '@/utils/constants'
+import { ROUTES, SEVERITY_COLORS } from '@/utils/constants'
 
 const { Title, Text } = Typography
 
@@ -39,17 +47,20 @@ export const PatientDetailNewPage = () => {
   const navigate = useNavigate()
   const [patient, setPatient] = useState<Patient | null>(null)
   const [images, setImages] = useState<MedicalImage[]>([])
+  const [analyses, setAnalyses] = useState<AnalysisResult[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
+  const [analyzingImageId, setAnalyzingImageId] = useState<string | null>(null)
+  const [selectedAnalysis, setSelectedAnalysis] = useState<AnalysisResult | null>(null)
 
   useEffect(() => {
     loadPatient()
     loadImages()
+    loadAnalyses()
   }, [id])
 
   const loadPatient = async () => {
     if (!id) return
-
     try {
       setLoading(true)
       const data = await patientsApi.getPatientById(id)
@@ -64,24 +75,33 @@ export const PatientDetailNewPage = () => {
 
   const loadImages = async () => {
     if (!id) return
-
     try {
       const data = await uploadApi.getPatientImages(id)
       setImages(data || [])
     } catch (error) {
       console.error('Ошибка загрузки изображений:', error)
-      setImages([]) // Устанавливаем пустой массив при ошибке
+      setImages([])
+    }
+  }
+
+  const loadAnalyses = async () => {
+    if (!id) return
+    try {
+      const data = await analysisApi.getAnalysesByPatientId(id)
+      setAnalyses(data || [])
+    } catch (error) {
+      console.error('Ошибка загрузки анализов:', error)
+      setAnalyses([])
     }
   }
 
   const handleUpload = async (file: File) => {
     if (!id) return false
-
     setUploading(true)
     try {
       await uploadApi.uploadImage(file, id, 'xray', 'Рентгеновский снимок')
       message.success('Изображение успешно загружено')
-      loadImages() // Перезагружаем список изображений
+      loadImages()
       return false
     } catch (error: any) {
       message.error(error?.response?.data?.error || 'Ошибка загрузки изображения')
@@ -90,6 +110,27 @@ export const PatientDetailNewPage = () => {
       setUploading(false)
     }
   }
+
+  const handleAnalyze = async (imageId: string) => {
+    if (!id) return
+    setAnalyzingImageId(imageId)
+    try {
+      message.loading({ content: 'AI-анализ запущен...', key: 'analyze', duration: 0 })
+      await analysisApi.analyzeImage(imageId, id)
+      message.success({ content: 'Анализ завершён!', key: 'analyze' })
+      loadAnalyses()
+    } catch (error: any) {
+      message.error({
+        content: error?.response?.data?.error || 'Ошибка при запуске анализа',
+        key: 'analyze',
+      })
+    } finally {
+      setAnalyzingImageId(null)
+    }
+  }
+
+  const getAnalysesForImage = (imageId: string) =>
+    analyses.filter((a) => a.imageId === imageId)
 
   if (loading) {
     return (
@@ -178,58 +219,24 @@ export const PatientDetailNewPage = () => {
             children: (
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={12}>
-                  <Card
-                    className="medical-card"
-                    title="Персональные данные"
-                    bordered={false}
-                  >
+                  <Card className="medical-card" title="Персональные данные" bordered={false}>
                     <Descriptions column={1} size="middle">
-                      <Descriptions.Item label="ФИО">
-                        {patient.fullName}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Возраст">
-                        {calculateAge(patient.dateOfBirth)} лет
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Дата рождения">
-                        {formatDate(patient.dateOfBirth)}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Пол">
-                        {patient.gender === 'male' ? 'Мужской' : 'Женский'}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Медицинский номер">
-                        {patient.medicalRecordNumber}
-                      </Descriptions.Item>
+                      <Descriptions.Item label="ФИО">{patient.fullName}</Descriptions.Item>
+                      <Descriptions.Item label="Возраст">{calculateAge(patient.dateOfBirth)} лет</Descriptions.Item>
+                      <Descriptions.Item label="Дата рождения">{formatDate(patient.dateOfBirth)}</Descriptions.Item>
+                      <Descriptions.Item label="Пол">{patient.gender === 'male' ? 'Мужской' : 'Женский'}</Descriptions.Item>
+                      <Descriptions.Item label="Медицинский номер">{patient.medicalRecordNumber}</Descriptions.Item>
                     </Descriptions>
                   </Card>
                 </Col>
-
                 <Col xs={24} lg={12}>
-                  <Card
-                    className="medical-card"
-                    title="Контактная информация"
-                    bordered={false}
-                  >
+                  <Card className="medical-card" title="Контактная информация" bordered={false}>
                     <Descriptions column={1} size="middle">
-                      {patient.phone && (
-                        <Descriptions.Item label="Телефон">
-                          {patient.phone}
-                        </Descriptions.Item>
-                      )}
-                      {patient.email && (
-                        <Descriptions.Item label="Email">
-                          {patient.email}
-                        </Descriptions.Item>
-                      )}
-                      {patient.address && (
-                        <Descriptions.Item label="Адрес">
-                          {patient.address}
-                        </Descriptions.Item>
-                      )}
+                      {patient.phone && <Descriptions.Item label="Телефон">{patient.phone}</Descriptions.Item>}
+                      {patient.email && <Descriptions.Item label="Email">{patient.email}</Descriptions.Item>}
+                      {patient.address && <Descriptions.Item label="Адрес">{patient.address}</Descriptions.Item>}
                       {!patient.phone && !patient.email && !patient.address && (
-                        <Empty
-                          description="Контактная информация не указана"
-                          image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        />
+                        <Empty description="Контактная информация не указана" image={Empty.PRESENTED_IMAGE_SIMPLE} />
                       )}
                     </Descriptions>
                   </Card>
@@ -250,9 +257,7 @@ export const PatientDetailNewPage = () => {
                         <div>
                           <Text strong>Первичный прием</Text>
                           <br />
-                          <Text type="secondary">
-                            {formatDate(patient.createdAt)}
-                          </Text>
+                          <Text type="secondary">{formatDate(patient.createdAt)}</Text>
                         </div>
                       ),
                     },
@@ -293,28 +298,56 @@ export const PatientDetailNewPage = () => {
                   <Divider>Загруженные снимки ({images.length})</Divider>
 
                   {images.length > 0 ? (
-                    <Image.PreviewGroup>
-                      <Row gutter={[16, 16]}>
-                        {images.map((img) => (
+                    <Row gutter={[16, 16]}>
+                      {images.map((img) => {
+                        const imgAnalyses = getAnalysesForImage(img.id)
+                        const isAnalyzing = analyzingImageId === img.id
+
+                        return (
                           <Col key={img.id} xs={24} sm={12} md={8} lg={6}>
-                            <div style={{ position: 'relative' }}>
+                            <Card size="small" style={{ overflow: 'hidden' }}>
                               <Image
                                 src={uploadApi.getImageUrl(img.id)}
                                 alt={img.fileName}
-                                style={{ width: '100%', height: 200, objectFit: 'cover' }}
+                                style={{ width: '100%', height: 180, objectFit: 'cover' }}
                               />
-                              <div style={{ marginTop: 8, fontSize: 12 }}>
-                                <Text type="secondary">{img.fileName}</Text>
+                              <div style={{ marginTop: 8 }}>
+                                <Text type="secondary" style={{ fontSize: 12 }}>{img.fileName}</Text>
                                 <br />
-                                <Text type="secondary">
-                                  {formatDate(img.createdAt)}
-                                </Text>
+                                <Text type="secondary" style={{ fontSize: 12 }}>{formatDate(img.createdAt)}</Text>
                               </div>
-                            </div>
+
+                              <Button
+                                type="primary"
+                                icon={isAnalyzing ? <Spin size="small" /> : <ExperimentOutlined />}
+                                size="small"
+                                block
+                                style={{ marginTop: 8 }}
+                                onClick={() => handleAnalyze(img.id)}
+                                loading={isAnalyzing}
+                              >
+                                {isAnalyzing ? 'Анализ...' : 'AI Анализ'}
+                              </Button>
+
+                              {imgAnalyses.length > 0 && (
+                                <div style={{ marginTop: 8 }}>
+                                  {imgAnalyses.map((a) => (
+                                    <Tag
+                                      key={a.id}
+                                      color={a.overallClassification === 'normal' ? 'green' : 'red'}
+                                      style={{ cursor: 'pointer', marginBottom: 4 }}
+                                      onClick={() => setSelectedAnalysis(a)}
+                                    >
+                                      {a.overallClassification === 'normal' ? 'Норма' : 'Патология'}
+                                    </Tag>
+                                  ))}
+                                </div>
+                              )}
+                            </Card>
                           </Col>
-                        ))}
-                      </Row>
-                    </Image.PreviewGroup>
+                        )
+                      })}
+                    </Row>
                   ) : (
                     <Empty
                       description="Рентгеновские снимки не загружены"
@@ -327,63 +360,30 @@ export const PatientDetailNewPage = () => {
           },
           {
             key: 'analysis',
-            label: 'AI Анализ снимков',
+            label: (
+              <span>
+                <ExperimentOutlined /> Результаты анализов
+              </span>
+            ),
             children: (
               <Card className="medical-card" bordered={false}>
-                {images.length > 0 ? (
-                  <Space direction="vertical" size="large" style={{ width: '100%' }}>
-                    <Card
-                      type="inner"
-                      title="🤖 AI Анализ (демо - в разработке)"
-                      style={{ background: '#f6f9fc' }}
-                    >
-                      <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-                        <div>
-                          <Text strong style={{ fontSize: 16 }}>Предварительный диагноз:</Text>
-                          <div style={{ marginTop: 8, padding: 12, background: 'white', borderRadius: 4 }}>
-                            <Text>
-                              На рентгенограмме визуализируются нормальные анатомические структуры.
-                              Костная ткань без видимых патологических изменений.
-                              Суставные щели не изменены.
-                            </Text>
-                          </div>
-                        </div>
-
-                        <div>
-                          <Text strong style={{ fontSize: 16 }}>Обнаруженные особенности:</Text>
-                          <ul style={{ marginTop: 8, marginLeft: 20 }}>
-                            <li>✓ Четкая визуализация костных структур</li>
-                            <li>✓ Нормальная плотность костной ткани</li>
-                            <li>✓ Отсутствие признаков воспаления</li>
-                          </ul>
-                        </div>
-
-                        <div>
-                          <Text strong style={{ fontSize: 16 }}>Рекомендации:</Text>
-                          <div style={{ marginTop: 8, padding: 12, background: '#e6f7ff', borderRadius: 4, border: '1px solid #91d5ff' }}>
-                            <Text>
-                              Продолжить наблюдение. Повторное исследование через 6 месяцев при наличии жалоб.
-                            </Text>
-                          </div>
-                        </div>
-
-                        <div style={{ marginTop: 16, padding: 12, background: '#fff7e6', borderRadius: 4, border: '1px solid #ffd591' }}>
-                          <Text type="warning" style={{ fontSize: 12 }}>
-                            ⚠️ Это демонстрационный AI-анализ. Функция находится в разработке.
-                            Реальные медицинские заключения должны быть подтверждены врачом-специалистом.
-                          </Text>
-                        </div>
-                      </Space>
-                    </Card>
+                {analyses.length > 0 ? (
+                  <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                    {analyses.map((analysis) => (
+                      <AnalysisCard
+                        key={analysis.id}
+                        analysis={analysis}
+                        onClick={() => setSelectedAnalysis(analysis)}
+                      />
+                    ))}
                   </Space>
                 ) : (
                   <Empty
-                    description="Загрузите рентгеновские снимки для AI-анализа"
+                    description="Нет результатов AI-анализа"
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
                   >
                     <Text type="secondary">
-                      После загрузки снимков на вкладке "Рентгеновские снимки",
-                      здесь появится автоматический AI-анализ изображений
+                      Загрузите рентгеновские снимки и нажмите "AI Анализ" для запуска
                     </Text>
                   </Empty>
                 )}
@@ -392,6 +392,98 @@ export const PatientDetailNewPage = () => {
           },
         ]}
       />
+
+      {/* Analysis detail modal */}
+      <Modal
+        open={!!selectedAnalysis}
+        onCancel={() => setSelectedAnalysis(null)}
+        footer={null}
+        width={900}
+        title={
+          selectedAnalysis && (
+            <Space>
+              <Text strong>Результат анализа</Text>
+              <Tag color="blue">
+                {selectedAnalysis.imageType === 'chest' ? 'Грудная клетка' : 'Кости'}
+              </Tag>
+              <Tag color={selectedAnalysis.overallClassification === 'normal' ? 'green' : 'red'}>
+                {selectedAnalysis.overallClassification === 'normal' ? 'Норма' : 'Патология'}
+              </Tag>
+            </Space>
+          )
+        }
+      >
+        {selectedAnalysis && (
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <XRayViewer
+              imageUrl={uploadApi.getImageUrl(selectedAnalysis.imageId)}
+              heatmapUrl={
+                selectedAnalysis.heatmapPath
+                  ? analysisApi.getHeatmapUrl(selectedAnalysis.id)
+                  : undefined
+              }
+            />
+
+            {selectedAnalysis.imageType === 'chest' && selectedAnalysis.classifications.length > 0 && (
+              <Card size="small" title="Confidence по классам (14 патологий)">
+                <ConfidenceChart classifications={selectedAnalysis.classifications} />
+              </Card>
+            )}
+
+            {selectedAnalysis.imageType === 'bone' && (
+              <Card size="small" title="Результат анализа костей">
+                <Descriptions column={1} size="small">
+                  <Descriptions.Item label="Классификация">
+                    <Tag color={selectedAnalysis.overallClassification === 'normal' ? 'green' : 'red'}>
+                      {selectedAnalysis.overallClassification === 'normal' ? 'Норма' : 'Патология'}
+                    </Tag>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Время обработки">
+                    {(selectedAnalysis.processingTimeMs / 1000).toFixed(1)} сек
+                  </Descriptions.Item>
+                </Descriptions>
+              </Card>
+            )}
+
+            {selectedAnalysis.findings.length > 0 && (
+              <Card size="small" title="Обнаруженные патологии">
+                <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                  {selectedAnalysis.findings.map((finding) => (
+                    <Card
+                      key={finding.id}
+                      size="small"
+                      style={{ borderLeft: `3px solid ${SEVERITY_COLORS[finding.severity]}` }}
+                    >
+                      <Space direction="vertical" size={2}>
+                        <Space>
+                          <Text strong>{finding.typeRu}</Text>
+                          <Tag
+                            color={
+                              finding.severity === 'high'
+                                ? 'red'
+                                : finding.severity === 'medium'
+                                  ? 'orange'
+                                  : 'green'
+                            }
+                          >
+                            {finding.severity === 'high'
+                              ? 'Высокая'
+                              : finding.severity === 'medium'
+                                ? 'Средняя'
+                                : 'Низкая'}
+                          </Tag>
+                          <Text type="secondary">{(finding.confidence * 100).toFixed(1)}%</Text>
+                        </Space>
+                        <Text type="secondary" style={{ fontSize: 13 }}>{finding.description}</Text>
+                      </Space>
+                    </Card>
+                  ))}
+                </Space>
+              </Card>
+            )}
+          </Space>
+        )}
+      </Modal>
     </div>
   )
 }
