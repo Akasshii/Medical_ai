@@ -8,8 +8,10 @@ import (
 	"io"
 	"log"
 	"medical-ai-backend/internal/domain"
+	"mime"
 	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"os"
 	"path/filepath"
 	"time"
@@ -174,8 +176,15 @@ func (uc *AnalysisUseCaseImpl) callMLService(imageData []byte, imageID, fileName
 		return nil, fmt.Errorf("failed to write image_id field: %w", err)
 	}
 
-	// Добавляем файл
-	part, err := writer.CreateFormFile("image", fileName)
+	// Добавляем файл с правильным Content-Type (ML-сервис проверяет image/*)
+	mimeType := mime.TypeByExtension(filepath.Ext(fileName))
+	if mimeType == "" {
+		mimeType = "image/jpeg"
+	}
+	h := make(textproto.MIMEHeader)
+	h.Set("Content-Disposition", fmt.Sprintf(`form-data; name="image"; filename="%s"`, fileName))
+	h.Set("Content-Type", mimeType)
+	part, err := writer.CreatePart(h)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create form file: %w", err)
 	}

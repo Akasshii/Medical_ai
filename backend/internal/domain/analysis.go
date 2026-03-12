@@ -14,8 +14,8 @@ type AnalysisResult struct {
 	Status                string                   `json:"status"`
 	ErrorMessage          *string                  `json:"errorMessage,omitempty"`
 	CreatedAt             time.Time                `json:"createdAt"`
-	Findings              []AnalysisFinding        `json:"findings,omitempty"`
-	Classifications       []AnalysisClassification `json:"classifications,omitempty"`
+	Findings              []AnalysisFinding        `json:"findings"`
+	Classifications       []AnalysisClassification `json:"classifications"`
 }
 
 // AnalysisFinding — обнаруженная патология

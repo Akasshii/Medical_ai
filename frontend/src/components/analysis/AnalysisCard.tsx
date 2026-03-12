@@ -43,7 +43,7 @@ export const AnalysisCard = ({ analysis, onClick }: AnalysisCardProps) => {
           <Text type="secondary" style={{ fontSize: 12 }}>
             <ClockCircleOutlined /> {processingTimeSec}с
           </Text>
-          {analysis.findings.length > 0 && (
+          {analysis.findings?.length > 0 && (
             <Text type="secondary" style={{ fontSize: 12 }}>
               <ExperimentOutlined /> Находки: {analysis.findings.length}
             </Text>
