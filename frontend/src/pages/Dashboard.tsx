@@ -1,32 +1,68 @@
-import { Card, Col, List, Row, Space, Tag, Typography } from 'antd'
-import { useState } from 'react'
-import { LineChartOutlined, ThunderboltOutlined, CheckCircleOutlined } from '@ant-design/icons'
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { mockPatients, mockStudies, mockDashboardStats, mockAnalysisResults, mockSystemLoad } from '@/utils/mockData'
-import { formatDateTime, formatConfidence } from '@/utils/formatters'
-import { STUDY_STATUS_LABELS } from '@/utils/constants'
+import { useEffect, useState } from 'react'
+import { Card, Col, List, Row, Space, Typography, Spin, Empty } from 'antd'
+import {
+  ExperimentOutlined,
+  CheckCircleOutlined,
+  WarningOutlined,
+  ThunderboltOutlined,
+  CalendarOutlined,
+  TeamOutlined,
+} from '@ant-design/icons'
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { analysisApi } from '@/api/analysis.api'
+import { AnalysisCard } from '@/components/analysis/AnalysisCard'
+import type { DashboardStats, AnalysisResult } from '@/types/analysis'
 
 const { Title, Text } = Typography
 
 export const DashboardPage = () => {
-  const recentStudies = mockStudies.slice(0, 5)
-  const patientReports = mockAnalysisResults.map((analysis) => {
-    const study = mockStudies.find((s) => s.id === analysis.studyId)
-    const patient = study ? mockPatients.find((p) => p.id === study.patientId) : null
-    return {
-      id: analysis.id,
-      patientName: patient?.fullName ?? 'Пациент',
-      description: study?.description || study?.bodyPart,
-      classification: analysis.classification,
-      confidence: analysis.confidence,
-      createdAt: analysis.createdAt,
-      imageUrl: study?.imageUrl,
-    }
-  })
-  const [selectedPatientReportId, setSelectedPatientReportId] = useState(patientReports[0]?.id)
-  const selectedPatientReport = patientReports.find((p) => p.id === selectedPatientReportId) || patientReports[0]
+  const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [recentAnalyses, setRecentAnalyses] = useState<AnalysisResult[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const getPatientName = (patientId: string) => mockPatients.find((p) => p.id === patientId)?.fullName || 'Пациент'
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const loadData = async () => {
+    try {
+      setLoading(true)
+      const [statsData, allAnalyses] = await Promise.all([
+        analysisApi.getStats().catch(() => null),
+        analysisApi.getAllAnalyses().catch(() => []),
+      ])
+      setStats(statsData)
+      setRecentAnalyses((allAnalyses || []).slice(0, 5))
+    } catch (error) {
+      console.error('Ошибка загрузки данных Dashboard:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="page-container">
+        <Card>
+          <div style={{ textAlign: 'center', padding: 40 }}>
+            <Spin size="large" />
+            <div style={{ marginTop: 16 }}>
+              <Text>Загрузка данных...</Text>
+            </div>
+          </div>
+        </Card>
+      </div>
+    )
+  }
+
+  const pieData = stats
+    ? [
+        { name: 'Норма', value: stats.normalCount, color: '#52c41a' },
+        { name: 'Патология', value: stats.pathologyCount, color: '#ff4d4f' },
+      ]
+    : []
+
+  const avgTimeSec = stats ? (stats.avgProcessingMs / 1000).toFixed(1) : '—'
 
   return (
     <div className="page-container">
@@ -34,180 +70,185 @@ export const DashboardPage = () => {
         <Title level={3} className="page-title">
           Главная
         </Title>
-        <Text className="page-subtitle">Показатели системы и последние исследования</Text>
+        <Text className="page-subtitle">Статистика системы и последние анализы</Text>
       </div>
 
+      {/* Stat cards */}
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={24} sm={12} lg={8}>
+        <Col xs={24} sm={12} lg={4}>
           <Card
             style={{
               background: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
               color: 'white',
-              minHeight: 150,
-              display: 'flex',
+              minHeight: 130,
             }}
-            bodyStyle={{ width: '100%' }}
           >
-            <Space direction="vertical" size={6} style={{ width: '100%' }}>
-              <Text style={{ color: 'rgba(255,255,255,0.85)' }}>Точность модели</Text>
+            <Space direction="vertical" size={4}>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>Всего анализов</Text>
               <Space align="center" size={8}>
                 <Title level={2} style={{ color: 'white', margin: 0 }}>
-                  {(mockDashboardStats.aiAccuracy * 100).toFixed(1)}%
+                  {stats?.totalAnalyses ?? 0}
                 </Title>
-                <LineChartOutlined style={{ fontSize: 28, color: 'rgba(255,255,255,0.8)' }} />
+                <ExperimentOutlined style={{ fontSize: 24, color: 'rgba(255,255,255,0.8)' }} />
               </Space>
             </Space>
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={8}>
+        <Col xs={24} sm={12} lg={4}>
           <Card
             style={{
               background: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
               color: 'white',
-              minHeight: 150,
-              display: 'flex',
+              minHeight: 130,
             }}
-            bodyStyle={{ width: '100%' }}
           >
-            <Space direction="vertical" size={6} style={{ width: '100%' }}>
-              <Text style={{ color: 'rgba(255,255,255,0.85)' }}>Поставлено диагнозов</Text>
+            <Space direction="vertical" size={4}>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>Норма</Text>
               <Space align="center" size={8}>
                 <Title level={2} style={{ color: 'white', margin: 0 }}>
-                  {mockDashboardStats.diagnosesTotal}
+                  {stats?.normalCount ?? 0}
                 </Title>
-                <CheckCircleOutlined style={{ fontSize: 28, color: 'rgba(255,255,255,0.8)' }} />
+                <CheckCircleOutlined style={{ fontSize: 24, color: 'rgba(255,255,255,0.8)' }} />
               </Space>
-              <Text style={{ color: 'rgba(255,255,255,0.85)' }}>Сегодня: {mockDashboardStats.diagnosesToday}</Text>
             </Space>
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={8}>
+        <Col xs={24} sm={12} lg={4}>
+          <Card
+            style={{
+              background: 'linear-gradient(135deg, #ff4d4f 0%, #cf1322 100%)',
+              color: 'white',
+              minHeight: 130,
+            }}
+          >
+            <Space direction="vertical" size={4}>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>Патология</Text>
+              <Space align="center" size={8}>
+                <Title level={2} style={{ color: 'white', margin: 0 }}>
+                  {stats?.pathologyCount ?? 0}
+                </Title>
+                <WarningOutlined style={{ fontSize: 24, color: 'rgba(255,255,255,0.8)' }} />
+              </Space>
+            </Space>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={4}>
           <Card
             style={{
               background: 'linear-gradient(135deg, #faad14 0%, #d48806 100%)',
               color: 'white',
-              minHeight: 150,
-              display: 'flex',
+              minHeight: 130,
             }}
-            bodyStyle={{ width: '100%' }}
           >
-            <Space direction="vertical" size={6} style={{ width: '100%' }}>
-              <Text style={{ color: 'rgba(255,255,255,0.85)' }}>Среднее время анализа</Text>
+            <Space direction="vertical" size={4}>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>Среднее время</Text>
               <Space align="center" size={8}>
                 <Title level={2} style={{ color: 'white', margin: 0 }}>
-                  {mockDashboardStats.avgProcessingTime}s
+                  {avgTimeSec}с
                 </Title>
-                <ThunderboltOutlined style={{ fontSize: 28, color: 'rgba(255,255,255,0.8)' }} />
+                <ThunderboltOutlined style={{ fontSize: 24, color: 'rgba(255,255,255,0.8)' }} />
               </Space>
-              <Text style={{ color: 'rgba(255,255,255,0.85)' }}>Аптайм: {mockDashboardStats.uptime}%</Text>
+            </Space>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={4}>
+          <Card
+            style={{
+              background: 'linear-gradient(135deg, #722ed1 0%, #531dab 100%)',
+              color: 'white',
+              minHeight: 130,
+            }}
+          >
+            <Space direction="vertical" size={4}>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>Сегодня</Text>
+              <Space align="center" size={8}>
+                <Title level={2} style={{ color: 'white', margin: 0 }}>
+                  {stats?.todayCount ?? 0}
+                </Title>
+                <CalendarOutlined style={{ fontSize: 24, color: 'rgba(255,255,255,0.8)' }} />
+              </Space>
+            </Space>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={4}>
+          <Card
+            style={{
+              background: 'linear-gradient(135deg, #13c2c2 0%, #006d75 100%)',
+              color: 'white',
+              minHeight: 130,
+            }}
+          >
+            <Space direction="vertical" size={4}>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>Пациентов</Text>
+              <Space align="center" size={8}>
+                <Title level={2} style={{ color: 'white', margin: 0 }}>
+                  {stats?.totalPatients ?? 0}
+                </Title>
+                <TeamOutlined style={{ fontSize: 24, color: 'rgba(255,255,255,0.8)' }} />
+              </Space>
             </Space>
           </Card>
         </Col>
       </Row>
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={24} lg={14}>
-          <Card className="medical-card" title="Нагрузка системы" bordered={false}>
-            <div style={{ height: 260 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={mockSystemLoad}>
-                  <XAxis dataKey="time" />
-                  <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} />
-                  <Tooltip formatter={(value: number) => `${(value * 100).toFixed(0)}%`} />
-                  <Area type="monotone" dataKey="load" stroke="#1890ff" fill="#e6f7ff" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-        </Col>
-
+        {/* Pie chart */}
         <Col xs={24} lg={10}>
-          <Card className="medical-card" title="Отчеты по пациентам" bordered={false}>
-            <List
-              itemLayout="horizontal"
-              dataSource={patientReports}
-              renderItem={(report) => (
-                <List.Item
-                  className="medical-card-clickable"
-                  style={{
-                    padding: 8,
-                    background: report.id === selectedPatientReportId ? '#f0f5ff' : 'transparent',
-                    borderRadius: 8,
-                  }}
-                  onClick={() => setSelectedPatientReportId(report.id)}
-                >
-                  <List.Item.Meta
-                    title={
-                      <Space>
-                        <Text strong>{report.patientName}</Text>
-                        <Tag color={report.classification === 'normal' ? 'green' : 'red'}>
-                          {report.classification === 'normal' ? 'Норма' : 'Патология'}
-                        </Tag>
-                      </Space>
-                    }
-                    description={
-                      <Space direction="vertical" size={4}>
-                        <Text type="secondary">{report.description}</Text>
-                        <Text type="secondary">{formatDateTime(report.createdAt)}</Text>
-                        <Text type="secondary">Уверенность: {formatConfidence(report.confidence)}</Text>
-                      </Space>
-                    }
-                  />
-                </List.Item>
-              )}
-            />
-            {selectedPatientReport && (
-              <Card size="small" className="medical-card" style={{ marginTop: 12 }}>
-                <Space direction="vertical" size={6}>
-                  <Space>
-                    <Text strong>{selectedPatientReport.patientName}</Text>
-                    <Tag color={selectedPatientReport.classification === 'normal' ? 'green' : 'red'}>
-                      {selectedPatientReport.classification === 'normal' ? 'Норма' : 'Патология'}
-                    </Tag>
-                    <Tag>Уверенность {formatConfidence(selectedPatientReport.confidence)}</Tag>
-                  </Space>
-                  <Text type="secondary">{selectedPatientReport.description}</Text>
-                  <Text type="secondary">{formatDateTime(selectedPatientReport.createdAt)}</Text>
-                </Space>
-              </Card>
+          <Card className="medical-card" title="Соотношение норма / патология" bordered={false}>
+            {stats && (stats.normalCount > 0 || stats.pathologyCount > 0) ? (
+              <div style={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={pieData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={100}
+                      dataKey="value"
+                      label={({ name, value }) => `${name}: ${value}`}
+                    >
+                      {pieData.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <Empty description="Нет данных для графика" image={Empty.PRESENTED_IMAGE_SIMPLE} />
             )}
           </Card>
         </Col>
-      </Row>
 
-      <Row gutter={[16, 16]}>
-        <Col span={24}>
-          <Card className="medical-card" title="Недавние исследования" bordered={false}>
-            <List
-              dataSource={recentStudies}
-              renderItem={(study) => (
-                <List.Item
-                  actions={[
-                    <Tag key="status" color="blue">
-                      {STUDY_STATUS_LABELS[study.status]}
-                    </Tag>,
-                  ]}
-                >
-                  <List.Item.Meta
-                    title={getPatientName(study.patientId)}
-                    description={
-                      <Space direction="vertical">
-                        <Text type="secondary">{study.description}</Text>
-                        <Text type="secondary">Дата: {formatDateTime(study.studyDate)}</Text>
-                      </Space>
-                    }
-                  />
-                  <Space direction="vertical" align="end">
-                    <Text strong>Модальность: {study.modality}</Text>
-                    <Text type="secondary">Зона: {study.bodyPart}</Text>
-                  </Space>
-                </List.Item>
-              )}
-            />
+        {/* Recent analyses */}
+        <Col xs={24} lg={14}>
+          <Card className="medical-card" title="Последние анализы" bordered={false}>
+            {recentAnalyses.length > 0 ? (
+              <List
+                dataSource={recentAnalyses}
+                renderItem={(analysis) => (
+                  <List.Item style={{ padding: '8px 0' }}>
+                    <div style={{ width: '100%' }}>
+                      <AnalysisCard analysis={analysis} />
+                    </div>
+                  </List.Item>
+                )}
+              />
+            ) : (
+              <Empty
+                description="Нет анализов"
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+              >
+                <Text type="secondary">
+                  Запустите AI-анализ на странице пациента, чтобы увидеть результаты
+                </Text>
+              </Empty>
+            )}
           </Card>
         </Col>
       </Row>
     </div>
   )
 }
-

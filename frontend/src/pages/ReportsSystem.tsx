@@ -1,7 +1,42 @@
 import { useMemo, useState } from 'react'
 import { Card, Col, Descriptions, List, Row, Space, Tag, Timeline, Typography } from 'antd'
 import { FileTextOutlined, CheckCircleOutlined, WarningOutlined, LineChartOutlined } from '@ant-design/icons'
-import { mockReports } from '@/utils/mockData'
+import type { Report } from '@/types/report'
+
+const mockReports: Report[] = [
+  {
+    id: 'report-001',
+    title: 'Еженедельный отчет по качеству модели',
+    createdAt: '2024-01-15T18:00:00',
+    author: 'Д-р Смирнова',
+    summary: 'Модель демонстрирует стабильную точность. Внимание к случаям низкой контрастности, где падает recall.',
+    metrics: { accuracy: 0.93, precision: 0.91, recall: 0.89, f1: 0.90, processedStudies: 142, avgProcessingTime: 1.8, anomalies: 3, uptime: 99.3 },
+    findings: [
+      { id: 'f1', title: 'Снижение recall на низкой контрастности', description: 'На снимках с низким SNR модель чаще пропускает мелкие инфильтрации.', severity: 'medium' },
+      { id: 'f2', title: 'Повышенное время обработки в пиковые часы', description: 'Среднее время выросло до 2.4 c в окне 10:00-12:00.', severity: 'low' },
+    ],
+    recommendations: [
+      'Добавить аугментации с шумом для повышения устойчивости к низкой контрастности.',
+      'Включить авто-масштабирование под пиковой нагрузкой.',
+      'Проверить очереди обработки для групповых загрузок.',
+    ],
+  },
+  {
+    id: 'report-002',
+    title: 'Инцидент: ложноположительные патологии',
+    createdAt: '2024-01-12T10:30:00',
+    author: 'Д-р Иванов',
+    summary: 'Обнаружены 2 ложноположительных случая на нормальных снимках из-за артефактов разметки.',
+    metrics: { accuracy: 0.91, precision: 0.88, recall: 0.90, f1: 0.89, processedStudies: 95, avgProcessingTime: 1.7, anomalies: 2, uptime: 99.1 },
+    findings: [
+      { id: 'f3', title: 'Артефакт разметки', description: 'Маркер ECG на снимке попал в полигон сегментации, вызвав ложную патологию.', severity: 'medium' },
+    ],
+    recommendations: [
+      'Фильтровать снимки с внешними артефактами перед анализом.',
+      'Добавить правило пост-обработки: игнорирование мелких объектов вне анатомических зон.',
+    ],
+  },
+]
 import { formatDateTime } from '@/utils/formatters'
 import { SEVERITY_COLORS, SEVERITY_LABELS } from '@/utils/constants'
 
