@@ -28,6 +28,9 @@ Thumbs.db
 # Uploaded medical images (sensitive data)
 backend/uploads/
 
+# Python venv
+ml-service/venv/
+
 # ML model weights and training artifacts (too large for git)
 ml-service/model_weights/*.pth
 **/*.pth
