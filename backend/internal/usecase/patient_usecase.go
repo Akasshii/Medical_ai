@@ -1,9 +1,10 @@
 package usecase
 
 import (
-	"fmt"
 	"medical-ai-backend/internal/domain"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type PatientUseCaseImpl struct {
@@ -36,7 +37,7 @@ func (uc *PatientUseCaseImpl) CreatePatient(req domain.CreatePatientRequest) (*d
 		photoURL = &req.PhotoURL
 	}
 
-	patientID := fmt.Sprintf("%d", time.Now().UnixNano())
+	patientID := uuid.New().String()
 
 	patient := &domain.Patient{
 		ID:                  patientID,

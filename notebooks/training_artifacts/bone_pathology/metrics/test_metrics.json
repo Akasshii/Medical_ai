@@ -1,0 +1,12 @@
+{
+  "pathology_auc": 0.8923964597827654,
+  "pathology_accuracy": 0.823003194888179,
+  "sensitivity": 0.7975708502024291,
+  "specificity": 0.845873786407767,
+  "body_part_accuracy": 0.9699680511182108,
+  "optimal_threshold": 0.53173828125,
+  "train_samples": 37529,
+  "val_samples": 1632,
+  "test_samples": 1565,
+  "total_epochs": 20
+}

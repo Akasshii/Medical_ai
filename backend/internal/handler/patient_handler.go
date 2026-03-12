@@ -95,7 +95,7 @@ func (h *PatientHandler) DeletePatient(c *gin.Context) {
 
 	if err := h.patientUseCase.DeletePatient(id); err != nil {
 		log.Printf("[DeletePatient] Ошибка удаления: %v", err)
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: err.Error()})
+		c.JSON(http.StatusNotFound, ErrorResponse{Error: err.Error()})
 		return
 	}
 

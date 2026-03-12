@@ -1,0 +1,16 @@
+{
+  "Atelectasis": 0.9132324187867917,
+  "Cardiomegaly": 0.9363773830985825,
+  "Consolidation": 0.9350214119836091,
+  "Edema": 0.9366415400607115,
+  "Enlarged Cardiomediastinum": 0.9735641179487107,
+  "Fracture": 0.9284032216440035,
+  "Lung Lesion": 0.8469790587896904,
+  "Lung Opacity": 0.9035460483571987,
+  "No Finding": 0.9067737676266867,
+  "Pleural Effusion": 0.914297310306531,
+  "Pleural Other": 0.8789513192597138,
+  "Pneumonia": 0.8941604657350439,
+  "Pneumothorax": 0.8951162362830447,
+  "Support Devices": 0.9644824518252961
+}

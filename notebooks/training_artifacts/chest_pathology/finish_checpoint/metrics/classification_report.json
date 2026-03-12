@@ -1,0 +1,110 @@
+{
+  "Atelectasis": {
+    "precision": 0.7256394640682094,
+    "recall": 0.8203098106712564,
+    "f1-score": 0.7700759411859751,
+    "support": 5810.0
+  },
+  "Cardiomegaly": {
+    "precision": 0.7350709336852523,
+    "recall": 0.863064110013558,
+    "f1-score": 0.7939420935412027,
+    "support": 5163.0
+  },
+  "Consolidation": {
+    "precision": 0.7020681945220794,
+    "recall": 0.8660078142955643,
+    "f1-score": 0.7754682033340193,
+    "support": 4351.0
+  },
+  "Edema": {
+    "precision": 0.642991710625471,
+    "recall": 0.8682269142711778,
+    "f1-score": 0.7388245481112674,
+    "support": 3931.0
+  },
+  "Enlarged Cardiomediastinum": {
+    "precision": 0.8240492346536216,
+    "recall": 0.9325,
+    "f1-score": 0.8749266985004608,
+    "support": 5600.0
+  },
+  "Fracture": {
+    "precision": 0.42088740058601926,
+    "recall": 0.8961675579322638,
+    "f1-score": 0.5727712902307035,
+    "support": 2244.0
+  },
+  "Lung Lesion": {
+    "precision": 0.2801155115511551,
+    "recall": 0.754863813229572,
+    "f1-score": 0.4086053858883707,
+    "support": 1799.0
+  },
+  "Lung Opacity": {
+    "precision": 0.8750796685787126,
+    "recall": 0.7542919928581239,
+    "f1-score": 0.8102087482481375,
+    "support": 7281.0
+  },
+  "No Finding": {
+    "precision": 0.6521806371790906,
+    "recall": 0.8472975688165562,
+    "f1-score": 0.7370444813423054,
+    "support": 4977.0
+  },
+  "Pleural Effusion": {
+    "precision": 0.6702257474069555,
+    "recall": 0.8651309312856862,
+    "f1-score": 0.7553072625698324,
+    "support": 5079.0
+  },
+  "Pleural Other": {
+    "precision": 0.24020968239284612,
+    "recall": 0.7607421875,
+    "f1-score": 0.3651277243965315,
+    "support": 1024.0
+  },
+  "Pneumonia": {
+    "precision": 0.39222693768148315,
+    "recall": 0.8107109879963066,
+    "f1-score": 0.5286768026494054,
+    "support": 2166.0
+  },
+  "Pneumothorax": {
+    "precision": 0.3257110987172337,
+    "recall": 0.8145048814504882,
+    "f1-score": 0.4653386454183267,
+    "support": 1434.0
+  },
+  "Support Devices": {
+    "precision": 0.8109515543632634,
+    "recall": 0.9158795223667795,
+    "f1-score": 0.8602276531637094,
+    "support": 5611.0
+  },
+  "micro avg": {
+    "precision": 0.6290464380847407,
+    "recall": 0.8489286346732778,
+    "f1-score": 0.7226313131693787,
+    "support": 56470.0
+  },
+  "macro avg": {
+    "precision": 0.5926719840008138,
+    "recall": 0.8406927209062381,
+    "f1-score": 0.6754675341843034,
+    "support": 56470.0
+  },
+  "weighted avg": {
+    "precision": 0.6869276130700621,
+    "recall": 0.8489286346732778,
+    "f1-score": 0.7470915293899157,
+    "support": 56470.0
+  },
+  "samples avg": {
+    "precision": 0.5965413211435129,
+    "recall": 0.744089409891837,
+    "f1-score": 0.6375781135901927,
+    "support": 56470.0
+  }
+}

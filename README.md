@@ -1,603 +1,452 @@
-# Medical AI - MVP для медицинского персонала
+# Medical AI — Система анализа рентгеновских снимков
 
-Минимальная рабочая версия (MVP) веб-приложения для управления пациентами и анализа медицинских изображений для медицинского персонала.
+Веб-приложение для управления пациентами и AI-анализа медицинских изображений (рентгеновских снимков). Каскадный pipeline из 3 ML-моделей автоматически классифицирует тип снимка, обнаруживает патологии и генерирует Grad-CAM хитмапы для визуализации зон интереса.
 
-## 📋 Описание проекта
+## Описание проекта
 
-**Medical AI** — это комплексное решение для медицинских учреждений, включающее:
-- Систему управления пациентами (Electronic Health Records - EHR)
-- Загрузку и хранение медицинских изображений (рентгеновские снимки)
-- Демонстрационный AI-анализ медицинских снимков
-- Аутентификацию и авторизацию медицинского персонала
+**Medical AI** — комплексное решение для медицинских учреждений:
+- Система управления пациентами (Electronic Health Records)
+- Загрузка и хранение медицинских изображений (рентгеновские снимки)
+- AI-анализ снимков с каскадным pipeline из 3 нейросетей
+- Grad-CAM визуализация — подсветка зон, где модель обнаружила патологию
+- Аутентификация и авторизация медицинского персонала
 
-Проект построен на современном технологическом стеке с использованием микросервисной архитектуры и принципов Clean Architecture.
+Проект построен на микросервисной архитектуре (Go + Python + React + PostgreSQL) с использованием принципов Clean Architecture.
 
-## 🎯 Цели и задачи проекта
-
-### Основные цели:
-1. Создание удобной системы для управления данными пациентов
-2. Обеспечение безопасного хранения и доступа к медицинским данным
-3. Демонстрация возможностей AI в медицинской диагностике
-4. Предоставление инструментов для быстрого доступа к истории пациентов
-
-### Решаемые задачи:
-- Цифровизация медицинских карт пациентов
-- Централизованное хранение медицинских изображений
-- Упрощение процесса диагностики с помощью AI-подсказок
-- Ускорение работы медицинского персонала
-
-## 🏗️ Архитектура проекта
-
-### Backend (Go + Gin)
-
-Проект следует принципам **Clean Architecture** с чёткым разделением слоёв:
+## Каскадный pipeline анализа
 
 ```
-backend/
-├── cmd/api/                    # Точка входа приложения
-│   └── main.go                 # Инициализация сервера, роутинг
+Рентген-снимок
+  |
+[Модель 1: ResNet50] --> chest / bone
+  |                          |
+  chest                      bone
+  |                          |
+[Модель 2: DenseNet121]    [Модель 3: DenseNet169]
+  14 патологий лёгких        часть тела + normal/abnormal
+  |                          |
+  Grad-CAM хитмап            Grad-CAM хитмап
+  |                          |
+  Врач видит подсветку       Врач видит подсветку
+```
+
+**Модель 1 — Type Classifier (ResNet50):** бинарная классификация "грудная клетка" / "кости". Accuracy > 98%, AUC-ROC > 0.99.
+
+**Модель 2 — Chest Pathology Detector (DenseNet121):** multi-label классификация 14 патологий лёгких (пневмония, кардиомегалия, плевральный выпот и др.) по датасету ChestX-ray14 (NIH, 112K снимков). Mean AUC-ROC > 0.80.
+
+**Модель 3 — Bone Pathology Detector (DenseNet169):** multi-task модель — определение части тела (7 классов) + normal/abnormal. Обучена на MURA (Stanford, ~40K) + FracAtlas (~4K). Pathology AUC > 0.85.
+
+**Grad-CAM** — техника визуализации, которая цепляется к последнему свёрточному слою классификатора и показывает, где именно модель обнаружила патологию. Дополнительного обучения не требует.
+
+## Архитектура проекта
+
+```
+┌─────────────────┐       ┌──────────────────┐       ┌──────────────────┐
+│  React Frontend │──────>│  Go Backend API  │──────>│  Python ML       │
+│  (Ant Design)   │<──────│  (Gin, REST)     │<──────│  Service         │
+│  port 3000      │       │  port 8080       │       │  (FastAPI)       │
+└─────────────────┘       └────────┬─────────┘       │  port 8000       │
+                                   │                  │                  │
+                                   v                  │  ┌────────────┐  │
+                          ┌────────────────┐          │  │ ResNet50   │  │
+                          │  PostgreSQL 16 │          │  │ DenseNet121│  │
+                          │  port 5432     │          │  │ DenseNet169│  │
+                          └────────────────┘          │  │ + Grad-CAM │  │
+                                                      │  └────────────┘  │
+                                                      └──────────────────┘
+                          docker-compose: 4 сервиса
+```
+
+### Структура проекта
+
+```
+Medical_ai/
+├── backend/                          # Go API (Gin, Clean Architecture)
+│   ├── cmd/api/main.go               # Точка входа, роутинг
+│   ├── internal/
+│   │   ├── config/                    # Конфигурация (.env)
+│   │   ├── domain/                    # Доменные модели и интерфейсы
+│   │   │   ├── user.go, patient.go, medical_image.go
+│   │   │   ├── analysis.go           # Сущности анализа (result, finding, classification)
+│   │   │   ├── repository.go         # Интерфейсы репозиториев
+│   │   │   └── usecase.go            # Интерфейсы use case
+│   │   ├── repository/               # Слой доступа к данным (PostgreSQL)
+│   │   ├── usecase/                   # Бизнес-логика
+│   │   │   └── analysis_usecase.go   # HTTP-клиент к ML-сервису
+│   │   ├── handler/                   # HTTP обработчики
+│   │   │   └── analysis_handler.go   # 7 эндпоинтов анализа
+│   │   └── middleware/                # JWT auth, CORS
+│   ├── pkg/
+│   │   ├── database/                  # PostgreSQL + миграции
+│   │   └── jwt/                       # JWT утилиты
+│   ├── uploads/                       # Загруженные файлы
+│   └── Dockerfile
 │
-├── internal/                   # Внутренняя бизнес-логика
-│   ├── domain/                 # Доменные модели (entities)
-│   │   ├── user.go            # Модель пользователя
-│   │   ├── patient.go         # Модель пациента
-│   │   └── medical_image.go   # Модель медицинского изображения
-│   │
-│   ├── repository/             # Слой доступа к данным (DAL)
-│   │   ├── user_repository.go
-│   │   ├── patient_repository.go
-│   │   └── medical_image_repository.go
-│   │
-│   ├── usecase/                # Бизнес-логика (Use Cases)
-│   │   ├── auth_usecase.go
-│   │   ├── patient_usecase.go
-│   │   └── medical_image_usecase.go
-│   │
-│   ├── handler/                # HTTP обработчики (Controllers)
-│   │   ├── auth_handler.go
-│   │   ├── patient_handler.go
-│   │   └── upload_handler.go
-│   │
-│   ├── middleware/             # Middleware компоненты
-│   │   ├── auth.go            # JWT аутентификация
-│   │   └── cors.go            # CORS настройки
-│   │
-│   └── config/                 # Конфигурация приложения
-│       └── config.go          # Загрузка .env
+├── ml-service/                        # Python FastAPI микросервис
+│   ├── app/
+│   │   ├── main.py                    # FastAPI, загрузка моделей при старте
+│   │   ├── config.py                  # Pydantic Settings
+│   │   ├── routers/
+│   │   │   ├── analysis.py            # POST /analyze
+│   │   │   └── health.py              # GET /health
+│   │   ├── models/
+│   │   │   ├── type_classifier.py     # ResNet50: chest/bone
+│   │   │   ├── chest_pathology.py     # DenseNet121: 14 патологий + Grad-CAM
+│   │   │   └── bone_pathology.py      # DenseNet169: часть тела + патология + Grad-CAM
+│   │   ├── services/
+│   │   │   ├── pipeline.py            # Оркестрация: тип → патологии → Grad-CAM
+│   │   │   ├── preprocessing.py       # Ресайз, нормализация
+│   │   │   └── postprocessing.py      # Хитмап overlay
+│   │   └── utils/
+│   │       ├── gradcam.py             # Grad-CAM для PyTorch
+│   │       └── image_utils.py         # PIL/numpy хелперы
+│   ├── model_weights/                 # .pth файлы (Docker volume)
+│   ├── Dockerfile
+│   └── requirements.txt
 │
-├── pkg/                        # Переиспользуемые пакеты
-│   ├── database/              # Работа с PostgreSQL
-│   │   └── postgres.go
-│   └── jwt/                   # JWT токены
-│       └── jwt.go
+├── notebooks/                         # Обучение моделей (Kaggle)
+│   ├── 01-type-classifier.ipynb       # Модель 1: chest/bone (ResNet50)
+│   ├── 02-chest-pathology-detector-light.ipynb  # Модель 2: 14 патологий (DenseNet121)
+│   ├── 03-bone-pathology.ipynb        # Модель 3: кости (DenseNet169)
+│   ├── utils/                         # Утилиты для обучения
+│   │   ├── tensorboard_utils.py       # Логирование метрик
+│   │   ├── visualization.py           # ROC-кривые, confusion matrix
+│   │   └── metrics.py                 # AUC-ROC, Dice, IoU
+│   └── training_artifacts/            # Результаты обучения
+│       ├── type_classifier/           # Графики, метрики, веса
+│       ├── chest_pathology/
+│       └── bone_pathology/
 │
-├── migrations/                 # SQL миграции базы данных
-│   ├── 001_create_users.sql
-│   ├── 002_create_patients.sql
-│   └── 003_create_medical_images.sql
+├── frontend/                          # React SPA
+│   ├── src/
+│   │   ├── api/                       # API клиенты (axios)
+│   │   │   └── analysis.api.ts        # Эндпоинты анализа
+│   │   ├── components/
+│   │   │   ├── layout/                # MainLayout, Sidebar, Header
+│   │   │   ├── ui/                    # LoadingSpinner
+│   │   │   └── medical/               # XRayViewer, AnalysisCard, ConfidenceChart
+│   │   ├── pages/                     # Dashboard, Patients, Analysis, ...
+│   │   ├── types/                     # TypeScript типы
+│   │   ├── store/                     # Zustand (auth)
+│   │   └── styles/
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   └── package.json
 │
-├── uploads/                    # Загруженные файлы (изображения)
-│   └── {patientId}/           # Папка для каждого пациента
-│
-├── .env                       # Переменные окружения
-└── go.mod                     # Go зависимости
+├── datasets/                          # Данные для обучения
+├── docker-compose.yml                 # 4 сервиса: postgres, backend, ml-service, frontend
+└── README.md
 ```
 
-**Принципы архитектуры:**
-- **Dependency Inversion** - зависимости направлены от внешних слоёв к внутренним
-- **Interface-based design** - все слои взаимодействуют через интерфейсы
-- **Separation of Concerns** - каждый слой имеет свою ответственность
-- **Testability** - архитектура позволяет легко тестировать каждый слой отдельно
+## Технологический стек
 
-### Frontend (React + TypeScript)
+### Backend (Go)
+| Технология | Назначение |
+|---|---|
+| Go 1.21+ | Основной язык backend |
+| Gin | HTTP веб-фреймворк |
+| PostgreSQL 16 | Реляционная база данных |
+| JWT (golang-jwt) | Аутентификация |
+| bcrypt | Хеширование паролей |
+| google/uuid | Генерация UUID |
 
-Современное SPA-приложение с модульной архитектурой:
+### ML-сервис (Python)
+| Технология | Назначение |
+|---|---|
+| FastAPI | HTTP-сервер для инференса |
+| PyTorch | Deep Learning фреймворк |
+| torchvision | Предобученные модели (ResNet50, DenseNet121/169) |
+| OpenCV | Обработка изображений, Grad-CAM overlay |
+| Pillow | Загрузка и преобразование изображений |
+| TensorBoard | Логирование метрик обучения |
 
-```
-frontend/
-├── src/
-│   ├── api/                   # API клиенты
-│   │   ├── axios.ts          # Настройка axios + interceptors
-│   │   ├── auth.api.ts       # Аутентификация
-│   │   ├── patients.api.ts   # Работа с пациентами
-│   │   └── upload.api.ts     # Загрузка изображений
-│   │
-│   ├── components/            # Переиспользуемые компоненты
-│   │   ├── Layout.tsx        # Основной layout (header, sidebar)
-│   │   ├── PrivateRoute.tsx  # Защищённые маршруты
-│   │   └── PatientForm.tsx   # Форма создания/редактирования
-│   │
-│   ├── pages/                 # Страницы приложения
-│   │   ├── Login.tsx         # Вход в систему
-│   │   ├── Register.tsx      # Регистрация
-│   │   ├── Patients.tsx      # Список пациентов
-│   │   ├── PatientDetailNew.tsx  # Детальная карта пациента
-│   │   └── Analysis.tsx      # AI-анализ снимков
-│   │
-│   ├── types/                 # TypeScript типы
-│   │   ├── patient.ts
-│   │   └── user.ts
-│   │
-│   ├── store/                 # State management (Zustand)
-│   │   └── authStore.ts      # Глобальное состояние аутентификации
-│   │
-│   ├── utils/                 # Утилиты
-│   │   ├── constants.ts      # Константы (роуты, статусы)
-│   │   └── formatters.ts     # Форматирование данных
-│   │
-│   ├── App.tsx               # Корневой компонент
-│   └── main.tsx              # Точка входа
-│
-├── public/                    # Статические файлы
-├── index.html                # HTML template
-├── vite.config.ts            # Конфигурация Vite
-├── tsconfig.json             # TypeScript настройки
-└── package.json              # Зависимости
-```
+### Frontend (React)
+| Технология | Назначение |
+|---|---|
+| React 18 + TypeScript | UI фреймворк |
+| Vite | Сборщик модулей |
+| Ant Design 5 | Библиотека UI компонентов |
+| Recharts | Графики и визуализация |
+| Zustand | State management |
+| Axios | HTTP клиент |
+| react-zoom-pan-pinch | Зум и навигация по снимкам |
 
-## 💻 Технологический стек
+### Инфраструктура
+| Технология | Назначение |
+|---|---|
+| Docker + docker-compose | Контейнеризация (4 сервиса) |
+| nginx | Reverse proxy для frontend |
+| Kaggle | GPU для обучения моделей |
 
-### Backend
-| Технология | Версия | Назначение |
-|------------|--------|------------|
-| **Go** | 1.21+ | Основной язык программирования backend |
-| **Gin** | 1.9+ | HTTP веб-фреймворк с высокой производительностью |
-| **PostgreSQL** | 16 | Реляционная база данных |
-| **JWT** | - | JSON Web Tokens для аутентификации |
-| **bcrypt** | - | Хеширование паролей |
-| **godotenv** | - | Загрузка переменных окружения из .env |
-| **gin-contrib/cors** | - | Middleware для CORS |
+## База данных
 
-### Frontend
-| Технология | Версия | Назначение |
-|------------|--------|------------|
-| **React** | 18+ | Библиотека для построения UI |
-| **TypeScript** | 5+ | Статическая типизация JavaScript |
-| **Vite** | 7+ | Сборщик модулей нового поколения |
-| **Ant Design** | 5+ | Библиотека UI компонентов |
-| **Axios** | 1+ | HTTP клиент для API запросов |
-| **Zustand** | 4+ | Легковесный state manager |
-| **React Router** | 6+ | Клиентская маршрутизация |
+PostgreSQL 16 с 6 таблицами:
 
-### База данных
+### Основные таблицы
+- **users** — пользователи системы (doctor, nurse, admin)
+- **patients** — пациенты с медицинскими данными
+- **medical_images** — загруженные рентгеновские снимки
 
-**PostgreSQL 16** с тремя основными таблицами:
+### Таблицы анализа
+- **analysis_results** — результаты ML-анализа (тип снимка, overall classification, processing time, статус, путь к хитмапу)
+- **analysis_findings** — обнаруженные патологии (тип, severity, confidence, описание)
+- **analysis_classifications** — confidence scores по каждому из 14 классов патологий лёгких
 
-#### 1. users (Пользователи системы)
-```sql
-CREATE TABLE users (
-    id            TEXT PRIMARY KEY,
-    email         TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    name          TEXT NOT NULL,
-    role          TEXT NOT NULL,           -- 'doctor', 'nurse', 'admin'
-    created_at    TIMESTAMP NOT NULL DEFAULT NOW()
-);
-```
+## Функциональность
 
-#### 2. patients (Пациенты)
-```sql
-CREATE TABLE patients (
-    id                    TEXT PRIMARY KEY,
-    full_name             TEXT NOT NULL,
-    date_of_birth         DATE NOT NULL,
-    gender                TEXT NOT NULL,      -- 'male', 'female', 'other'
-    medical_record_number TEXT UNIQUE NOT NULL,
-    phone                 TEXT,
-    email                 TEXT,
-    address               TEXT,
-    last_visit            TIMESTAMP,
-    status                TEXT NOT NULL,      -- 'active', 'archived'
-    photo_url             TEXT,
-    created_at            TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at            TIMESTAMP NOT NULL DEFAULT NOW()
-);
-```
+### Аутентификация и авторизация
+- Регистрация / вход с JWT токенами (24 часа)
+- Защищённые маршруты, middleware аутентификации
+- Роли: врач, медсестра, администратор
 
-#### 3. medical_images (Медицинские изображения)
-```sql
-CREATE TABLE medical_images (
-    id          TEXT PRIMARY KEY,
-    patient_id  TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
-    file_name   TEXT NOT NULL,
-    file_path   TEXT NOT NULL,
-    file_size   INTEGER NOT NULL,
-    mime_type   TEXT NOT NULL,
-    image_type  TEXT NOT NULL,              -- 'xray', 'mri', 'ct', etc.
-    description TEXT,
-    uploaded_by TEXT REFERENCES users(id),
-    created_at  TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at  TIMESTAMP NOT NULL DEFAULT NOW()
-);
-```
+### Управление пациентами (CRUD)
+- Создание, просмотр, редактирование, удаление
+- Фильтрация по статусу, поиск по ФИО
+- Детальная карточка с вкладками (информация, история, изображения, AI-анализ)
 
-## ⚙️ Функциональность
+### Загрузка медицинских изображений
+- Drag & Drop загрузка (JPEG, PNG)
+- Хранение в структуре `./uploads/{patientId}/`
+- Просмотр в полноэкранном режиме, удаление
 
-### ✅ Реализованные возможности
+### AI-анализ снимков
+- Запуск анализа кнопкой из карточки пациента
+- Каскадный pipeline: тип снимка → специализированная модель → Grad-CAM
+- **Грудная клетка**: 14 multi-label патологий с confidence bars
+- **Кости**: определение части тела (7 классов) + normal/abnormal
+- Grad-CAM хитмап с регулируемой прозрачностью (slider)
+- Findings с уровнями severity (low/medium/high)
+- Время обработки ~2-5 секунд
 
-#### 1. Аутентификация и авторизация
-- Регистрация новых пользователей (врачей)
-- Вход в систему с проверкой email/password
-- JWT токены с истечением срока действия (24 часа)
-- Защищённые маршруты (требуют авторизации)
-- Автоматическое обновление токена при каждом запросе
-- Выход из системы
+### Dashboard
+- Статистика: всего пациентов, анализов, норма/патология
+- Среднее время обработки, анализов сегодня
+- График соотношения норма/патология
+- Список последних анализов
 
-#### 2. Управление пациентами (CRUD)
-- **Создание** нового пациента с полной информацией
-- **Просмотр** списка всех пациентов в виде таблицы
-- **Детальная карточка** пациента с вкладками:
-  - Основная информация
-  - История визитов
-  - Медицинские изображения
-  - AI Анализ снимков
-- **Редактирование** данных пациента
-- **Удаление** пациента из системы
-- **Фильтрация** по статусу (активные/архив)
-- **Поиск** пациентов по ФИО
+### Безопасность
+- Хеширование паролей (bcrypt)
+- JWT для stateless аутентификации
+- CORS политики
+- Параметризованные SQL запросы
+- Валидация входных данных
 
-#### 3. Загрузка и управление медицинскими изображениями
-- Drag & Drop загрузка файлов (рентгеновские снимки)
-- Поддержка форматов: JPEG, PNG
-- Валидация размера файлов
-- Хранение файлов на сервере в структуре `./uploads/{patientId}/`
-- Метаданные изображений в БД (размер, тип, дата загрузки)
-- Просмотр изображений в полноэкранном режиме
-- Удаление изображений
-- Автоматическая привязка к пациенту
-
-#### 4. AI-анализ медицинских снимков (демо-режим)
-- **Страница "Анализ снимков"** с обзором всех исследований
-- Автоматическая классификация снимков (демо):
-  - ✅ Норма
-  - ⚠️ Пневмония
-  - ⚠️ Перелом
-  - ⚠️ Артроз
-  - 🚨 Туберкулёз (подозрение)
-  - ⚠️ Остеопороз
-- Уровень уверенности AI (confidence score)
-- Детальные находки (findings)
-- Медицинские рекомендации для каждого случая
-- Статистика по категориям (норма/требует внимания/критично)
-- Цветовая индикация серьёзности диагноза
-- Сортировка по дате (новые сначала)
-
-#### 5. Интерфейс и UX
-- Адаптивный дизайн (desktop, tablet, mobile)
-- Современный медицинский UI (Ant Design)
-- Боковое меню навигации
-- Breadcrumbs для навигации
-- Toast уведомления об операциях
-- Loading состояния для асинхронных операций
-- Валидация форм с подсказками
-- Пустые состояния (Empty states) с инструкциями
-
-### 🔒 Безопасность
-
-- **Хеширование паролей** с использованием bcrypt
-- **JWT токены** для stateless аутентификации
-- **CORS политики** для разрешённых источников
-- **Middleware аутентификации** на защищённых эндпоинтах
-- **Валидация входных данных** на backend и frontend
-- **Защита от SQL injection** через параметризованные запросы
-- **HTTPOnly cookies** (в планах для production)
-
-## 🚀 Установка и запуск
+## Установка и запуск
 
 ### Требования
+- **Docker** и **docker-compose** (рекомендуется)
+- Либо: Go 1.21+, Node.js 18+, Python 3.11+, PostgreSQL 16+
 
-- **Go** 1.21 или выше
-- **Node.js** 18 или выше
-- **PostgreSQL** 16 или выше
-- **Git**
-
-### Быстрый старт (рекомендуется)
+### Запуск через Docker (рекомендуется)
 
 ```bash
 # 1. Клонировать репозиторий
 git clone <repository-url>
 cd Medical_ai
 
-# 2. Настроить базу данных
-# Создайте БД medical_ai в PostgreSQL
+# 2. Убедиться что веса моделей на месте
+ls ml-service/model_weights/
+# type_classifier.pth, chest_pathology.pth, bone_pathology.pth
 
-# 3. Запустить всё одной командой
-./START.sh
+# 3. Запустить все 4 сервиса
+docker-compose up --build
+
+# 4. Открыть http://localhost:3000
 ```
 
-Скрипт `START.sh` автоматически:
-- ✅ Проверит наличие Go, Node.js, PostgreSQL
-- ✅ Скомпилирует backend
-- ✅ Запустит миграции БД
-- ✅ Создаст тестового пользователя
-- ✅ Установит зависимости frontend
-- ✅ Запустит оба сервера
-- ✅ Покажет все ссылки для доступа
-
-**Остановка:**
-```bash
-./STOP.sh
-```
-
-### Ручной запуск
-
-#### 1. Настройка базы данных
+### Запуск для разработки (без Docker)
 
 ```bash
-# Создать БД
-psql -U postgres
-CREATE DATABASE medical_ai;
-\q
+# 1. База данных
+psql -U postgres -c "CREATE DATABASE medical_ai;"
 
-# Применить миграции
-cd backend/migrations
-psql -U postgres -d medical_ai -f 001_create_users.sql
-psql -U postgres -d medical_ai -f 002_create_patients.sql
-psql -U postgres -d medical_ai -f 003_create_medical_images.sql
-```
-
-#### 2. Настройка Backend
-
-```bash
+# 2. Backend
 cd backend
-
-# Установить зависимости
+cp .env.example .env  # настроить переменные
 go mod download
-
-# Настроить .env (если нужно)
-# DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
-
-# Собрать и запустить
 go build -o bin/server ./cmd/api
-./bin/server
+./bin/server  # http://localhost:8080
+
+# 3. ML-сервис
+cd ml-service
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000  # http://localhost:8000
+
+# 4. Frontend
+cd frontend
+npm install
+npm run dev  # http://localhost:3000
 ```
 
-Backend запустится на **http://localhost:8080**
+Также доступен скрипт `./START.sh` для автоматического запуска backend и frontend (без ML-сервиса).
 
-#### 3. Настройка Frontend
+## API Endpoints
+
+### Authentication
+```
+POST   /api/auth/register        # Регистрация
+POST   /api/auth/login           # Вход (получение JWT)
+GET    /api/auth/me              # Текущий пользователь
+```
+
+### Patients (JWT required)
+```
+GET    /api/patients             # Список пациентов
+POST   /api/patients             # Создать пациента
+GET    /api/patients/:id         # Получить по ID
+PUT    /api/patients/:id         # Обновить
+DELETE /api/patients/:id         # Удалить
+```
+
+### Medical Images (JWT required)
+```
+POST   /api/upload                       # Загрузить изображение
+GET    /api/upload/patient/:patientId    # Изображения пациента
+GET    /api/upload/image/:id             # Получить файл (публичный)
+DELETE /api/upload/image/:id             # Удалить
+```
+
+### Analysis (JWT required)
+```
+POST   /api/analysis/analyze             # Запустить AI-анализ снимка
+GET    /api/analysis/stats               # Статистика для Dashboard
+GET    /api/analysis/all                 # Все анализы
+GET    /api/analysis/image/:imageId      # Анализ по изображению
+GET    /api/analysis/patient/:patientId  # Анализы пациента
+GET    /api/analysis/heatmap/:id         # Grad-CAM хитмап (публичный)
+GET    /api/analysis/:id                 # Результат по ID
+```
+
+### ML Service (внутренний)
+```
+POST   /analyze       # Принимает изображение, возвращает результат pipeline
+GET    /health         # Статус сервиса и загрузки моделей
+```
+
+## Обучение моделей
+
+Обучение проводится в **Kaggle Notebooks** (GPU P100).
+
+### Ноутбуки
+| Ноутбук | Модель | Датасет | Целевые метрики |
+|---|---|---|---|
+| `01-type-classifier.ipynb` | ResNet50 | ChestX-ray14 + MURA | Accuracy > 98% |
+| `02-chest-pathology-detector-light.ipynb` | DenseNet121 | ChestX-ray14 (112K) | Mean AUC > 0.80 |
+| `03-bone-pathology.ipynb` | DenseNet169 | MURA + FracAtlas (~44K) | AUC > 0.85 |
+
+### Артефакты обучения
+
+Каждый ноутбук сохраняет в `notebooks/training_artifacts/{experiment}/`:
+- `plots/` — графики (training curves, ROC, confusion matrix, Grad-CAM примеры)
+- `metrics/` — JSON с метриками (AUC, accuracy, F1, пороги)
+- `model/` — веса модели (.pth) и конфигурация
+- `tensorboard_logs/` — логи TensorBoard
 
 ```bash
-cd frontend
-
-# Установить зависимости
-npm install
-
-# Запустить dev-сервер
-npm run dev
+# Просмотр TensorBoard локально
+pip install tensorboard
+tensorboard --logdir notebooks/training_artifacts/ --port 6006
 ```
 
-Frontend запустится на **http://localhost:3000** (или 3001, 5173)
+### Скачивание артефактов из Kaggle
 
-## 📱 Использование приложения
+```bash
+# Через API
+./notebooks/download_kaggle_artifacts.sh
 
-### Доступ
-- **Frontend:** http://localhost:3000
-- **Backend API:** http://localhost:8080
-- **API Health Check:** http://localhost:8080/health
+# Или вручную: Kaggle → Output → Download All → распаковать
+```
+
+## Патологии
+
+### 14 патологий лёгких (Модель 2)
+| EN | RU | Severity |
+|---|---|---|
+| Pneumonia | Пневмония | high |
+| Pneumothorax | Пневмоторакс | high |
+| Mass | Образование | high |
+| Edema | Отёк | high |
+| Cardiomegaly | Кардиомегалия | medium |
+| Effusion | Плевральный выпот | medium |
+| Infiltration | Инфильтрация | medium |
+| Consolidation | Консолидация | medium |
+| Nodule | Узел | medium |
+| Atelectasis | Ателектаз | low |
+| Emphysema | Эмфизема | low |
+| Fibrosis | Фиброз | low |
+| Pleural_Thickening | Утолщение плевры | low |
+| Hernia | Грыжа | low |
+
+### 7 частей тела (Модель 3)
+Локоть, палец, предплечье, кисть, плечевая кость, плечо, запястье
+
+## Демонстрация
 
 ### Тестовый пользователь
 - **Email:** `doctor@test.com`
 - **Password:** `password123`
 
-### Основные сценарии использования
+### Сценарий демо
+1. Войти в систему → Dashboard с реальной статистикой
+2. Создать пациента → загрузить рентген грудной клетки
+3. Таб "AI Анализ" → нажать "Анализировать" → 2-5 сек
+4. Результат: тип "Грудная клетка", список патологий с confidence bars
+5. Включить Grad-CAM хитмап (slider) — подсветка зоны патологии
+6. Загрузить рентген кости → анализ → часть тела + normal/abnormal + хитмап
 
-#### 1. Первый вход
-1. Откройте http://localhost:3000
-2. Войдите с тестовыми данными
-3. Вы попадёте на страницу со списком пациентов
-
-#### 2. Добавление пациента
-1. Нажмите "Добавить пациента"
-2. Заполните форму (все обязательные поля)
-3. Нажмите "Сохранить"
-4. Пациент появится в списке
-
-#### 3. Загрузка рентгеновского снимка
-1. Откройте карточку пациента
-2. Перейдите на вкладку "Медицинские изображения"
-3. Перетащите файл в область загрузки или нажмите "Выбрать файл"
-4. Снимок загрузится и отобразится в списке
-
-#### 4. Просмотр AI-анализа
-1. Перейдите в раздел "Анализ снимков" в меню
-2. Увидите все загруженные снимки всех пациентов
-3. Для каждого будет показан демо-анализ AI с диагнозом
-4. Нажмите на карточку, чтобы перейти к пациенту
-
-## 🎬 Демонстрационный режим
-
-Для быстрого наполнения системы демо-данными:
+### Демо-данные
 
 ```bash
-# Добавить 3 демо-пациентов
 ./seed_demo_data.sh
 ```
 
-Это создаст:
-- **Иванов Иван Иванович** (мужчина, 40 лет, Москва)
-- **Петрова Мария Сергеевна** (женщина, 33 года, Санкт-Петербург)
-- **Смирнов Алексей Дмитриевич** (мужчина, 47 лет, Казань)
+## Устранение проблем
 
-После этого загрузите для них рентгеновские снимки через UI, и они появятся на странице "Анализ снимков" с демо-классификацией.
-
-Подробности в файле [DEMO.md](./DEMO.md)
-
-## 📡 API Endpoints
-
-### Authentication
-```
-POST   /api/auth/register      # Регистрация нового пользователя
-POST   /api/auth/login         # Вход (получение JWT токена)
-GET    /api/auth/me            # Информация о текущем пользователе (требует токен)
-```
-
-### Patients (все требуют JWT токен)
-```
-GET    /api/patients           # Список всех пациентов
-POST   /api/patients           # Создать нового пациента
-GET    /api/patients/:id       # Получить пациента по ID
-PUT    /api/patients/:id       # Обновить данные пациента
-DELETE /api/patients/:id       # Удалить пациента
-```
-
-### Medical Images (все требуют JWT токен, кроме ServeImage)
-```
-POST   /api/upload                      # Загрузить изображение
-GET    /api/upload/patient/:patientId  # Получить все изображения пациента
-GET    /api/upload/image/:id           # Получить файл изображения (публичный)
-DELETE /api/upload/image/:id           # Удалить изображение
-```
-
-### Примеры запросов
-
-#### Регистрация
+### docker-compose не стартует
 ```bash
-curl -X POST http://localhost:8080/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "doctor@example.com",
-    "password": "securepassword",
-    "name": "Dr. John Doe",
-    "role": "doctor"
-  }'
+# Проверить что порты свободны
+lsof -ti:3000,5432,8000,8080
+
+# Пересобрать с нуля
+docker-compose down -v
+docker-compose up --build
 ```
 
-#### Вход
+### ML-сервис не загружает модели
 ```bash
-curl -X POST http://localhost:8080/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "doctor@test.com",
-    "password": "password123"
-  }'
-```
+# Проверить наличие весов
+ls -la ml-service/model_weights/*.pth
 
-#### Получение списка пациентов
-```bash
-curl -X GET http://localhost:8080/api/patients \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN"
-```
-
-#### Загрузка изображения
-```bash
-curl -X POST http://localhost:8080/api/upload \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  -F "file=@/path/to/xray.jpg" \
-  -F "patientId=PATIENT_ID" \
-  -F "imageType=xray" \
-  -F "description=Рентген грудной клетки"
-```
-
-## 🧪 Тестирование
-
-### Ручное тестирование
-1. Используйте тестового пользователя `doctor@test.com`
-2. Создайте несколько пациентов через UI
-3. Загрузите рентгеновские снимки
-4. Проверьте работу всех вкладок в карточке пациента
-5. Откройте страницу "Анализ снимков"
-
-### API тестирование
-Используйте Postman или curl для тестирования API эндпоинтов.
-
-### Автоматизированные тесты
-```bash
-# Backend unit tests (в разработке)
-cd backend
-go test ./...
-
-# Frontend tests (в разработке)
-cd frontend
-npm run test
-```
-
-## 🐛 Устранение проблем
-
-### Backend не запускается
-```bash
-# Проверьте подключение к PostgreSQL
-psql -U postgres -d medical_ai -c "SELECT 1"
-
-# Проверьте .env файл
-cat backend/.env
-
-# Проверьте логи
-./bin/server
-```
-
-### Frontend не запускается
-```bash
-# Переустановите зависимости
-cd frontend
-rm -rf node_modules package-lock.json
-npm install
-
-# Проверьте порт
-lsof -ti:3000 | xargs kill  # Освободить порт 3000
+# Проверить логи
+docker-compose logs ml-service
 ```
 
 ### CORS ошибки
-Убедитесь, что в `backend/.env` указаны все нужные порты:
+В `backend/.env`:
 ```
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000,http://localhost:3001
 ```
 
 ### Изображения не загружаются
 ```bash
-# Проверьте права на папку uploads
 chmod -R 755 backend/uploads
-
-# Проверьте размер файла (лимит 10MB)
+# Лимит размера файла: 10MB
 ```
 
-Подробнее см. [START.md](./START.md)
+## Метрики проекта
 
-## 📊 Метрики проекта
+- **Backend:** ~3000 строк Go
+- **ML-сервис:** ~1500 строк Python
+- **Frontend:** ~4000 строк TypeScript/React
+- **Таблиц в БД:** 6
+- **API эндпоинтов:** 20
+- **ML моделей:** 3 (ResNet50 + DenseNet121 + DenseNet169)
+- **Классов патологий:** 14 (лёгкие) + 2 (кости) + 7 (части тела)
 
-- **Строк кода Backend:** ~2000 lines (Go)
-- **Строк кода Frontend:** ~3000 lines (TypeScript + React)
-- **Таблиц в БД:** 3
-- **API эндпоинтов:** 13
-- **React компонентов:** 15+
-- **Время запуска:** < 5 секунд
-
-## 🔮 Roadmap и планы развития
-
-### Краткосрочные цели (v1.1)
-- [ ] Реальная интеграция с AI моделью для анализа рентгенов
-- [ ] Расширенная фильтрация и поиск пациентов
-- [ ] Пагинация для больших списков
-- [ ] Экспорт данных в PDF и Excel
-- [ ] Роли и права доступа (врач, медсестра, администратор)
-
-### Среднесрочные цели (v2.0)
-- [ ] История изменений пациента (audit log)
-- [ ] Календарь приёмов и визитов
-- [ ] Уведомления о критических находках
-- [ ] Интеграция с медицинским оборудованием (DICOM)
-- [ ] Мобильное приложение (React Native)
-
-### Долгосрочные цели (v3.0)
-- [ ] Многотенантность (несколько клиник)
-- [ ] Телемедицина (видео консультации)
-- [ ] Интеграция с внешними лабораториями
-- [ ] AI-ассистент для врачей
-- [ ] Блокчейн для аудита доступа к данным
-
-## 🤝 Вклад в проект
-
-Проект открыт для улучшений. Приветствуются:
-- Баг-репорты
-- Предложения новых фичей
-- Pull requests
-- Улучшения документации
-
-## 📄 Лицензия
+## Лицензия
 
 MIT License
 
 ---
 
-**Разработано для демонстрации современных подходов к разработке медицинских информационных систем.**
-
-⚠️ **Важно:** Это MVP для демонстрации. AI-анализ является демонстрационным и не должен использоваться для реальной медицинской диагностики. Все медицинские заключения должны быть подтверждены квалифицированным врачом-специалистом.
+**Важно:** AI-анализ предназначен для вспомогательной диагностики и не должен использоваться как единственный источник медицинского заключения. Все результаты должны быть подтверждены квалифицированным врачом-специалистом.

@@ -2,11 +2,11 @@ package usecase
 
 import (
 	"errors"
-	"fmt"
 	"medical-ai-backend/internal/domain"
 	"medical-ai-backend/pkg/jwt"
 	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -44,8 +44,8 @@ func (uc *AuthUseCaseImpl) Register(req domain.RegisterRequest) (*domain.AuthRes
 		role = "doctor"
 	}
 
-	// Создаем пользователя с ID в формате UUID строки
-	userID := fmt.Sprintf("%d", time.Now().UnixNano())
+	// Создаем пользователя с UUID
+	userID := uuid.New().String()
 	user := &domain.User{
 		ID:           userID,
 		Email:        req.Email,

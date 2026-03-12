@@ -3,7 +3,7 @@
 // import viteLogo from '/vite.svg'
 // import '././App.css'
 import { RouterProvider } from 'react-router-dom'
-import '../assets/styles/global.css'
+import '../styles/globals.css'
 import { router } from './routes'
 
 function App() {

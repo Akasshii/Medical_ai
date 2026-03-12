@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 type UploadHandler struct {
@@ -94,7 +95,7 @@ func (h *UploadHandler) UploadImage(c *gin.Context) {
 
 	// Генерируем уникальное имя файла
 	ext := filepath.Ext(file.Filename)
-	fileName := fmt.Sprintf("%d%s", file.Size, ext)
+	fileName := fmt.Sprintf("%s%s", uuid.New().String(), ext)
 	filePath := filepath.Join(patientDir, fileName)
 
 	// Сохраняем файл

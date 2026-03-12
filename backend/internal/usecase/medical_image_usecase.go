@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"medical-ai-backend/internal/domain"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type MedicalImageUseCaseImpl struct {
@@ -23,7 +25,7 @@ func (uc *MedicalImageUseCaseImpl) UploadImage(
 	mimeType string,
 	uploadedBy string,
 ) (*domain.MedicalImage, error) {
-	imageID := fmt.Sprintf("%d", time.Now().UnixNano())
+	imageID := uuid.New().String()
 
 	var desc *string
 	if description != "" {

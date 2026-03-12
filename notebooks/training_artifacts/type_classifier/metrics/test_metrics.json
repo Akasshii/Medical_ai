@@ -1,0 +1,17 @@
+{
+  "accuracy": 0.9996667407242835,
+  "auc_roc": 0.9998965767116442,
+  "f1_score": 0.9996667365646843,
+  "precision": 0.9996667573853034,
+  "recall": 0.9996667407242835,
+  "test_loss": 0.0024457184363849685,
+  "best_val_accuracy": 0.9998888888888889,
+  "total_epochs": 15,
+  "frozen_epochs": 5,
+  "unfrozen_epochs": 10,
+  "batch_size": 128,
+  "max_samples_per_class": 50000,
+  "train_size": 72007,
+  "val_size": 9000,
+  "test_size": 9002
+}

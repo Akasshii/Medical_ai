@@ -1,0 +1,131 @@
+6.5s 1 0.00s - Debugger warning: It seems that frozen modules are being used, which may
+6.5s 2 0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+6.5s 3 0.00s - to python to disable frozen modules.
+6.5s 4 0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+7.1s 5 0.00s - Debugger warning: It seems that frozen modules are being used, which may
+7.1s 6 0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+7.1s 7 0.00s - to python to disable frozen modules.
+7.1s 8 0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+21.9s 9 2026-03-09 10:05:25.980145: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:467] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+21.9s 10 WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+21.9s 11 E0000 00:00:1773050726.176649      23 cuda_dnn.cc:8579] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+21.9s 12 E0000 00:00:1773050726.232582      23 cuda_blas.cc:1407] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+21.9s 13 W0000 00:00:1773050726.671452      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+21.9s 14 W0000 00:00:1773050726.671501      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+21.9s 15 W0000 00:00:1773050726.671506      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+21.9s 16 W0000 00:00:1773050726.671509      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+22.1s 17 2026-03-09 10:05:25.980145: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:467] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+22.1s 18 WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+22.1s 19 E0000 00:00:1773050726.176649      23 cuda_dnn.cc:8579] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+22.1s 20 E0000 00:00:1773050726.232582      23 cuda_blas.cc:1407] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+22.1s 21 W0000 00:00:1773050726.671452      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+22.1s 22 W0000 00:00:1773050726.671501      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+22.1s 23 W0000 00:00:1773050726.671506      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+22.1s 24 W0000 00:00:1773050726.671509      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+22.1s 25 
+22.1s 26 2026-03-09 10:05:25.980145: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:467] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+22.1s 27 WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+22.1s 28 E0000 00:00:1773050726.176649      23 cuda_dnn.cc:8579] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+22.1s 29 E0000 00:00:1773050726.232582      23 cuda_blas.cc:1407] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+22.1s 30 W0000 00:00:1773050726.671452      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+22.1s 31 W0000 00:00:1773050726.671501      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+22.1s 32 W0000 00:00:1773050726.671506      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+22.1s 33 W0000 00:00:1773050726.671509      23 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+46.2s 34 Device: cuda
+46.2s 35 GPU: Tesla P100-PCIE-16GB
+46.3s 36 Классов: 14
+46.3s 37 Архитектура: densenet121
+46.3s 38 Размер: 512x512, Batch: 32
+46.3s 39 Эпохи: 5 (frozen) + 15 (unfrozen) = 20
+46.3s 40 Artifacts: /kaggle/working/training_artifacts/chest_pathology
+56.5s 41 Division A (train+val): 107,374 снимков, 32,076 пациентов
+56.5s 42 Division B (cross-test): 108,494 снимков, 32,077 пациентов
+56.5s 43 
+56.5s 44 Обучение на Division A, cross-institution валидация на Division B
+57.4s 45 Saved: plots/class_distribution.png
+58.5s 46 Saved: plots/cooccurrence_matrix.png
+58.7s 47 Division A (train+val): 107,374 снимков, 32,076 пациентов
+58.7s 48 Среднее патологий/снимок: 3.53
+58.7s 49 Lung Opacity: 48,626
+58.7s 50 Atelectasis: 38,834
+58.7s 51 Enlarged Cardiomediastinum: 37,856
+58.7s 52 
+58.7s 53 Division B (cross-test): 108,494 снимков, 32,077 пациентов
+58.7s 54 Среднее патологий/снимок: 3.50
+58.7s 55 Lung Opacity: 49,022
+58.7s 56 Atelectasis: 38,613
+58.7s 57 Enlarged Cardiomediastinum: 37,566
+58.7s 58 
+58.7s 59 Сравнение распределения классов (% положительных):
+58.7s 60 Патология                              Div A    Div B  Разница
+58.7s 61 -------------------------------------------------------
+58.7s 62 Atelectasis                            36.2%    35.6%     0.6%
+58.7s 63 Cardiomegaly                           32.6%    32.2%     0.4%
+58.7s 64 Consolidation                          27.4%    27.3%     0.0%
+58.7s 65 Edema                                  24.8%    24.5%     0.4%
+58.7s 66 Enlarged Cardiomediastinum             35.3%    34.6%     0.6%
+58.7s 67 Fracture                               14.0%    13.4%     0.5%
+58.7s 68 Lung Lesion                            11.1%    11.4%     0.3%
+58.7s 69 Lung Opacity                           45.3%    45.2%     0.1%
+58.7s 70 No Finding                             31.6%    31.7%     0.0%
+58.7s 71 Pleural Effusion                       31.9%    31.9%     0.0%
+58.7s 72 Pleural Other                           6.6%     6.4%     0.2%
+58.7s 73 Pneumonia                              13.4%    13.2%     0.2%
+58.7s 74 Pneumothorax                            8.2%     8.1%     0.2%
+58.7s 75 Support Devices                        35.1%    34.5%     0.6%
+58.9s 76 Класс                                    pos      neg   weight
+58.9s 77 --------------------------------------------------------------
+58.9s 78 Atelectasis                           38,834   68,540     1.76
+58.9s 79 Cardiomegaly                          35,000   72,374     2.07
+58.9s 80 Consolidation                         29,384   77,990     2.65
+58.9s 81 Edema                                 26,671   80,703     3.03
+58.9s 82 Enlarged Cardiomediastinum            37,856   69,518     1.84
+59.0s 83 Fracture                              14,984   92,390     6.17
+59.0s 84 Lung Lesion                           11,899   95,475     8.02
+59.0s 85 Lung Opacity                          48,626   58,748     1.21
+59.0s 86 No Finding                            33,957   73,417     2.16
+59.0s 87 Pleural Effusion                      34,242   73,132     2.14
+59.0s 88 Pleural Other                          7,061  100,313    10.00
+59.0s 89 Pneumonia                             14,379   92,995     6.47
+59.0s 90 Pneumothorax                           8,814   98,560    10.00
+59.0s 91 Support Devices                       37,661   69,713     1.85
+59.1s 92 Division A — Train: 91,223 снимков (27,264 пациентов)
+59.1s 93 Division A — Val:   16,151 снимков (4,812 пациентов)
+59.1s 94 Division B — Cross-institution test: 108,494 снимков
+59.1s 95 Train transforms: 10
+59.1s 96 TTA variants: 4
+59.3s 97 Train batches: 2850 (Division A)
+59.3s 98 Val batches:   505 (Division A)
+59.3s 99 Cross-test batches: 3391 (Division B)
+63.4s 100 
+63.4s 101 Batch: images=torch.Size([32, 3, 512, 512]), labels=torch.Size([32, 14])
+63.7s 102 Downloading: "https://download.pytorch.org/models/densenet121-a639ec97.pth" to /root/.cache/torch/hub/checkpoints/densenet121-a639ec97.pth
+63.7s 103 0%|          | 0.00/30.8M [00:00<?, ?B/s]
+63.8s 104 0%|          | 0.00/30.8M [00:00<?, ?B/s] 25%|██▍       | 7.62M/30.8M [00:00<00:00, 79.7MB/s]
+63.9s 105 25%|██▍       | 7.62M/30.8M [00:00<00:00, 79.7MB/s] 93%|█████████▎| 28.8M/30.8M [00:00<00:00, 163MB/s]
+63.9s 106 93%|█████████▎| 28.8M/30.8M [00:00<00:00, 163MB/s] 100%|██████████| 30.8M/30.8M [00:00<00:00, 153MB/s]
+64.0s 107 DenseNet121 — total: 7.0M, trainable: 7.0M
+64.0s 108 100%|██████████| 30.8M/30.8M [00:00<00:00, 153MB/s]
+64.0s 109 
+64.0s 110 
+64.4s 111 
+64.4s 112 ============================================================
+64.4s 113 DenseNet121 — обучение на Division A
+64.4s 114 ============================================================
+64.4s 115 
+64.4s 116 --- Phase 1: frozen (5 ep) ---
+64.4s 117 Trainable: 14,350 / 6,968,206
+3639.9s 118 [1/5] train=0.1060 val=0.0925 auc=0.8184 lr=9.05e-04
+7234.6s 119 [2/5] train=0.1043 val=0.0919 auc=0.8188 lr=6.58e-04
+10870.7s 120 [3/5] train=0.1030 val=0.0918 auc=0.8178 lr=3.52e-04
+14508.2s 121 [4/5] train=0.1017 val=0.0918 auc=0.8200 lr=1.05e-04
+18193.6s 122 [5/5] train=0.1008 val=0.0910 auc=0.8208 lr=1.00e-05
+18193.6s 123 
+18193.6s 124 --- Phase 2: unfrozen (15 ep) ---
+18193.6s 125 Trainable: 6,968,206 / 6,968,206
+22108.4s 126 [1/15] train=0.0927 val=0.0774 auc=0.8739 lr=1.00e-04 *best*
+26111.2s 127 [2/15] train=0.0856 val=0.0738 auc=0.8871 lr=1.00e-04 *best*
+30589.1s 128 [3/15] train=0.0814 val=0.0713 auc=0.8937 lr=1.00e-04 *best*
+34725.1s 129 [4/15] train=0.0795 val=0.0701 auc=0.8972 lr=1.00e-04 *best*
+38972.2s 130 [5/15] train=0.0784 val=0.0689 auc=0.9019 lr=1.00e-04 *best*
+42766.6s 131 [6/15] train=0.0763 val=0.0676 auc=0.9044 lr=1.00e-04 *best*

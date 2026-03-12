@@ -1,9 +1,5 @@
 @import 'antd/dist/reset.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 :root {
     --medical-primary: #1890ff;
     --medical-success: #52c41a;

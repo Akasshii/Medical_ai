@@ -1,0 +1,13 @@
+{
+  "architecture": "densenet121",
+  "image_size": 512,
+  "mean_auc_val": 0.9127140366778718,
+  "mean_auc_cross_institution": 0.9162533394075439,
+  "num_classes": 14,
+  "train_samples": 91223,
+  "val_samples": 16151,
+  "cross_test_samples": 108494,
+  "total_epochs": 20,
+  "train_data": "Division A",
+  "cross_test_data": "Division B"
+}
