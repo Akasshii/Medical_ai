@@ -1,0 +1,47 @@
+{
+  "architecture": "densenet169_multitask",
+  "num_body_parts": 7,
+  "body_parts": [
+    "elbow",
+    "finger",
+    "forearm",
+    "hand",
+    "humerus",
+    "shoulder",
+    "wrist"
+  ],
+  "body_parts_ru": {
+    "elbow": "Локоть",
+    "finger": "Палец",
+    "forearm": "Предплечье",
+    "hand": "Кисть",
+    "humerus": "Плечевая кость",
+    "shoulder": "Плечо",
+    "wrist": "Запястье"
+  },
+  "image_size": 512,
+  "normalization": {
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "pathology_threshold": 0.53173828125,
+  "pathology_auc": 0.8923964597827654,
+  "body_part_accuracy": 0.9699680511182108,
+  "per_body_part_auc": {
+    "elbow": 0.9568655303030303,
+    "finger": 0.852824858757062,
+    "forearm": 0.8779904306220094,
+    "hand": 0.8623614958448754,
+    "humerus": 0.9386446886446886,
+    "shoulder": 0.8809079318823422,
+    "wrist": 0.9018392391952544
+  }
+}
