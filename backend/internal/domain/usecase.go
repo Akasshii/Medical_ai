@@ -24,6 +24,16 @@ type MedicalImageUseCase interface {
 	DeleteImage(id string) error
 }
 
+// AnalysisUseCase определяет интерфейс для бизнес-логики AI-анализа
+type AnalysisUseCase interface {
+	Analyze(imageID, patientID string) (*AnalysisResult, error)
+	GetByID(id string) (*AnalysisResult, error)
+	GetByImageID(imageID string) (*AnalysisResult, error)
+	GetByPatientID(patientID string) ([]AnalysisResult, error)
+	GetAll() ([]AnalysisResult, error)
+	GetStats() (*DashboardStats, error)
+}
+
 // AuthResponse содержит данные ответа при аутентификации
 type AuthResponse struct {
 	Token string `json:"token"`

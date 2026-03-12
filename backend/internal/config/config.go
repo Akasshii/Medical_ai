@@ -9,10 +9,16 @@ import (
 )
 
 type Config struct {
-	Server   ServerConfig
-	Database DatabaseConfig
-	JWT      JWTConfig
-	CORS     CORSConfig
+	Server    ServerConfig
+	Database  DatabaseConfig
+	JWT       JWTConfig
+	CORS      CORSConfig
+	MLService MLServiceConfig
+}
+
+type MLServiceConfig struct {
+	URL            string
+	TimeoutSeconds int
 }
 
 type ServerConfig struct {
@@ -43,6 +49,7 @@ func Load() (*Config, error) {
 	_ = godotenv.Load()
 
 	jwtExpHours, _ := strconv.Atoi(getEnv("JWT_EXPIRATION_HOURS", "24"))
+	mlTimeout, _ := strconv.Atoi(getEnv("ML_SERVICE_TIMEOUT", "120"))
 
 	return &Config{
 		Server: ServerConfig{
@@ -63,6 +70,10 @@ func Load() (*Config, error) {
 		},
 		CORS: CORSConfig{
 			AllowedOrigins: strings.Split(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:5173"), ","),
+		},
+		MLService: MLServiceConfig{
+			URL:            getEnv("ML_SERVICE_URL", "http://localhost:8000"),
+			TimeoutSeconds: mlTimeout,
 		},
 	}, nil
 }
