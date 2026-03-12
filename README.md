@@ -30,11 +30,11 @@
   Врач видит подсветку       Врач видит подсветку
 ```
 
-**Модель 1 — Type Classifier (ResNet50):** бинарная классификация "грудная клетка" / "кости". Accuracy > 98%, AUC-ROC > 0.99.
+**Модель 1 — Type Classifier (ResNet50):** бинарная классификация "грудная клетка" / "кости". Accuracy **99.97%**, AUC-ROC **0.9999**.
 
-**Модель 2 — Chest Pathology Detector (DenseNet121):** multi-label классификация 14 патологий лёгких (пневмония, кардиомегалия, плевральный выпот и др.) по датасету ChestX-ray14 (NIH, 112K снимков). Mean AUC-ROC > 0.80.
+**Модель 2 — Chest Pathology Detector (DenseNet121):** multi-label классификация 14 патологий (CheXpert dataset, 107K снимков, image_size=512). Mean AUC-ROC **0.9127** (cross-institution: **0.9163**).
 
-**Модель 3 — Bone Pathology Detector (DenseNet169):** multi-task модель — определение части тела (7 классов) + normal/abnormal. Обучена на MURA (Stanford, ~40K) + FracAtlas (~4K). Pathology AUC > 0.85.
+**Модель 3 — Bone Pathology Detector (DenseNet169):** multi-task модель — определение части тела (7 классов) + normal/abnormal. Обучена на MURA (Stanford, ~40K) + FracAtlas (~4K), image_size=512. Pathology AUC **0.8924**, body part accuracy **97.0%**.
 
 **Grad-CAM** — техника визуализации, которая цепляется к последнему свёрточному слою классификатора и показывает, где именно модель обнаружила патологию. Дополнительного обучения не требует.
 
@@ -328,11 +328,11 @@ GET    /health         # Статус сервиса и загрузки мод�
 Обучение проводится в **Kaggle Notebooks** (GPU P100).
 
 ### Ноутбуки
-| Ноутбук | Модель | Датасет | Целевые метрики |
-|---|---|---|---|
-| `01-type-classifier.ipynb` | ResNet50 | ChestX-ray14 + MURA | Accuracy > 98% |
-| `02-chest-pathology-detector-light.ipynb` | DenseNet121 | ChestX-ray14 (112K) | Mean AUC > 0.80 |
-| `03-bone-pathology.ipynb` | DenseNet169 | MURA + FracAtlas (~44K) | AUC > 0.85 |
+| Ноутбук | Модель | Датасет | Целевые метрики | Факт |
+|---|---|---|---|---|
+| `01-type-classifier.ipynb` | ResNet50 | ChestX-ray14 + MURA | Accuracy > 98% | **99.97%** |
+| `02-chest-pathology-detector-light.ipynb` | DenseNet121 | CheXpert (107K, 512×512) | Mean AUC > 0.80 | **0.9127** |
+| `03-bone-pathology.ipynb` | DenseNet169 | MURA + FracAtlas (~44K, 512×512) | AUC > 0.85 | **0.8924** |
 
 ### Артефакты обучения
 
@@ -359,23 +359,24 @@ tensorboard --logdir notebooks/training_artifacts/ --port 6006
 
 ## Патологии
 
-### 14 патологий лёгких (Модель 2)
-| EN | RU | Severity |
-|---|---|---|
-| Pneumonia | Пневмония | high |
-| Pneumothorax | Пневмоторакс | high |
-| Mass | Образование | high |
-| Edema | Отёк | high |
-| Cardiomegaly | Кардиомегалия | medium |
-| Effusion | Плевральный выпот | medium |
-| Infiltration | Инфильтрация | medium |
-| Consolidation | Консолидация | medium |
-| Nodule | Узел | medium |
-| Atelectasis | Ателектаз | low |
-| Emphysema | Эмфизема | low |
-| Fibrosis | Фиброз | low |
-| Pleural_Thickening | Утолщение плевры | low |
-| Hernia | Грыжа | low |
+### 14 классов грудной клетки (Модель 2, CheXpert)
+
+| EN | RU | AUC | Severity |
+|---|---|---|---|
+| Pneumonia | Пневмония | 0.888 | high |
+| Pneumothorax | Пневмоторакс | 0.899 | high |
+| Fracture | Перелом | 0.926 | high |
+| Edema | Отёк лёгких | 0.933 | high |
+| Cardiomegaly | Кардиомегалия | 0.935 | medium |
+| Pleural Effusion | Плевральный выпот | 0.910 | medium |
+| Consolidation | Консолидация | 0.932 | medium |
+| Lung Lesion | Образование в лёгком | 0.835 | medium |
+| Lung Opacity | Затемнение в лёгком | 0.901 | medium |
+| Atelectasis | Ателектаз | 0.903 | low |
+| Enlarged Cardiomediastinum | Расширение средостения | 0.971 | low |
+| Pleural Other | Другая патология плевры | 0.883 | low |
+| No Finding | Норма | 0.901 | — |
+| Support Devices | Медицинские устройства | 0.962 | — |
 
 ### 7 частей тела (Модель 3)
 Локоть, палец, предплечье, кисть, плечевая кость, плечо, запястье

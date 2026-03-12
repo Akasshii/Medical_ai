@@ -1,10 +1,57 @@
 # План: Medical AI — Полноценная система анализа рентгеновских снимков (ВКР)
 
+## Прогресс выполнения
+
+| Фаза | Описание | Статус | Ветка Git |
+|------|----------|--------|-----------|
+| Фаза 0 | Баг-фиксы и чистка | ✅ ГОТОВО | `main` |
+| Фаза 1 | Обучение 3 ML-моделей (Kaggle) | ✅ ГОТОВО | `main` |
+| Фаза 2 | ML-сервис (Python FastAPI) | ⬜ НЕ НАЧАТО | `feature/ml-service` |
+| Фаза 3 | Расширение Go-бэкенда (analysis) | ⬜ НЕ НАЧАТО | `feature/analysis-backend` |
+| Фаза 4 | Фронтенд (реальные данные) | ⬜ НЕ НАЧАТО | `feature/analysis-frontend` |
+| Фаза 5 | Docker-compose | ⬜ НЕ НАЧАТО | `feature/docker` |
+
+### Результаты обучения моделей
+
+| Модель | Архитектура | Метрика | Таргет | Факт |
+|--------|-------------|---------|--------|------|
+| Type Classifier | ResNet50 | Accuracy | > 98% | **99.97%** |
+| Chest Pathology | DenseNet121 | Mean AUC | > 0.80 | **0.9127** |
+| Bone Pathology | DenseNet169 | Pathology AUC | > 0.85 | **0.8924** |
+
+### Расположение весов моделей
+
+| Модель | Размер | Путь |
+|--------|--------|------|
+| type_classifier.pth | 90MB | `notebooks/training_artifacts/type_classifier/model/type_classifier.pth` |
+| chest_pathology.pth | 27MB | `notebooks/training_artifacts/chest_pathology/second_checpoint/model/checkpoint_best.pth` |
+| bone_pathology.pth | 53MB | `notebooks/training_artifacts/bone_pathology/model/bone_pathology.pth` |
+
+> Все веса — raw `state_dict()`, формат загрузки: `model.load_state_dict(torch.load(path))`
+
+## Git Workflow
+
+Каждый этап/фича разрабатывается в отдельной ветке и мержится в `main` через PR:
+
+```
+main
+ ├── feature/ml-service          ← Фаза 2: Python FastAPI микросервис
+ ├── feature/analysis-backend    ← Фаза 3: Go-бэкенд, analysis layer
+ ├── feature/analysis-frontend   ← Фаза 4: React, реальные данные
+ └── feature/docker              ← Фаза 5: docker-compose
+```
+
+**Порядок:**
+1. `git checkout -b feature/ml-service` → разработка → PR → merge в main
+2. `git checkout -b feature/analysis-backend` (от main) → разработка → PR → merge
+3. `git checkout -b feature/analysis-frontend` (от main) → разработка → PR → merge
+4. `git checkout -b feature/docker` (от main) → разработка → PR → merge
+
 ## Контекст
 
-Проект Medical AI — MVP медицинской информационной системы (Go + React). Вся AI-функциональность сейчас фейковая: захардкоженные классификации на фронте, мок-данные на Dashboard. Для защиты ВКР нужно:
-- Обучить 3 ML-модели (классификатор типа, детектор патологий лёгких, детектор патологий костей)
-- Каждая модель патологий также генерирует Grad-CAM хитмап для подсветки подозрительных зон
+Проект Medical AI — медицинская информационная система (Go + React + Python + PostgreSQL). Для защиты ВКР нужно:
+- ~~Обучить 3 ML-модели~~ ✅ Обучены, метрики выше таргетов
+- ~~Баг-фиксы и чистка~~ ✅ Выполнено
 - Создать Python-микросервис для инференса
 - Расширить Go-бэкенд новыми эндпоинтами анализа
 - Переписать фронтенд на реальные данные с визуализацией (хитмапы)
@@ -169,7 +216,7 @@ Medical_ai/
 
 ---
 
-## ФАЗА 0: Баг-фиксы и чистка (перед новым кодом)
+## ФАЗА 0: Баг-фиксы и чистка (перед новым кодом) — ✅ ВЫПОЛНЕНО
 
 ### 0.1 Критические баг-фиксы
 
@@ -234,7 +281,7 @@ npm uninstall react-query swr react-hook-form react-hot-toast react-image-galler
 
 ---
 
-## ФАЗА 1: Обучение моделей (Colab/Kaggle, 1–2 недели)
+## ФАЗА 1: Обучение моделей (Kaggle GPU) — ✅ ВЫПОЛНЕНО
 
 Создать папку `notebooks/` в корне проекта.
 
@@ -757,7 +804,7 @@ tensorboard --logdir notebooks/training_artifacts/ --port 6006
 |---|---|
 | Архитектура | `torchvision.models.densenet121(weights=DenseNet121_Weights.IMAGENET1K_V1)` → `model.classifier = nn.Linear(1024, 14)` |
 | Датасет | ChestX-ray14 (NIH) — 112,120 снимков, 14 multi-label классов |
-| Вход | 224×224 RGB |
+| Вход | 512×512 RGB (изменено с 224 в процессе обучения) |
 | Выход | 14 sigmoid-значений (одновременно несколько патологий) |
 | Split | Официальный: `train_val_list.txt` / `test_list.txt` |
 | Loss | BCEWithLogitsLoss(pos_weight=computed_weights) |
@@ -769,21 +816,22 @@ tensorboard --logdir notebooks/training_artifacts/ --port 6006
 
 **14 патологий** (с русскими названиями для UI):
 ```python
+# Реальные 14 классов (CheXpert dataset, отличаются от первоначального плана ChestX-ray14)
 PATHOLOGIES = {
-    "Atelectasis":        "Ателектаз",
-    "Cardiomegaly":       "Кардиомегалия",
-    "Effusion":           "Плевральный выпот",
-    "Infiltration":       "Инфильтрация",
-    "Mass":               "Образование",
-    "Nodule":             "Узел",
-    "Pneumonia":          "Пневмония",
-    "Pneumothorax":       "Пневмоторакс",
-    "Consolidation":      "Консолидация",
-    "Edema":              "Отёк",
-    "Emphysema":          "Эмфизема",
-    "Fibrosis":           "Фиброз",
-    "Pleural_Thickening": "Утолщение плевры",
-    "Hernia":             "Грыжа",
+    "Atelectasis":                "Ателектаз",
+    "Cardiomegaly":               "Кардиомегалия",
+    "Consolidation":              "Консолидация",
+    "Edema":                      "Отёк лёгких",
+    "Enlarged Cardiomediastinum":  "Расширение средостения",
+    "Fracture":                   "Перелом",
+    "Lung Lesion":                "Образование в лёгком",
+    "Lung Opacity":               "Затемнение в лёгком",
+    "No Finding":                 "Норма",
+    "Pleural Effusion":           "Плевральный выпот",
+    "Pleural Other":              "Другая патология плевры",
+    "Pneumonia":                  "Пневмония",
+    "Pneumothorax":               "Пневмоторакс",
+    "Support Devices":            "Медицинские устройства",
 }
 ```
 
@@ -811,7 +859,7 @@ PATHOLOGIES = {
 |---|---|
 | Архитектура | Multi-task DenseNet169: общий backbone → два head'а |
 | Датасеты | MURA v1.1 (~40K снимков, 7 частей тела) + FracAtlas (~4K, переломы) = ~44K |
-| Вход | 320×320 RGB |
+| Вход | 512×512 RGB (изменено с 320 в процессе обучения) |
 | Выход 1 | 7 классов (softmax) — часть тела (elbow, finger, forearm, hand, humerus, shoulder, wrist) |
 | Выход 2 | 1 (sigmoid) — normal/abnormal |
 | Split | MURA official train/valid; valid делится 50/50 на val/test (patient-level) |
@@ -922,7 +970,7 @@ def find_optimal_thresholds(y_true, y_scores) -> list[float]: ...
 
 ---
 
-## ФАЗА 2: ML-сервис (Python FastAPI, 3–4 дня)
+## ФАЗА 2: ML-сервис (Python FastAPI) — ⬜ В РАБОТЕ → ветка `feature/ml-service`
 
 Создать папку `ml-service/` в корне проекта.
 
@@ -1041,21 +1089,22 @@ from PIL import Image
 from app.utils.gradcam import GradCAM
 
 class ChestPathologyDetector:
+    # Реальные 14 классов (CheXpert, НЕ ChestX-ray14 из первоначального плана)
     PATHOLOGIES = [
         ("Atelectasis", "Ателектаз"),
         ("Cardiomegaly", "Кардиомегалия"),
-        ("Effusion", "Плевральный выпот"),
-        ("Infiltration", "Инфильтрация"),
-        ("Mass", "Образование"),
-        ("Nodule", "Узел"),
+        ("Consolidation", "Консолидация"),
+        ("Edema", "Отёк лёгких"),
+        ("Enlarged Cardiomediastinum", "Расширение средостения"),
+        ("Fracture", "Перелом"),
+        ("Lung Lesion", "Образование в лёгком"),
+        ("Lung Opacity", "Затемнение в лёгком"),
+        ("No Finding", "Норма"),
+        ("Pleural Effusion", "Плевральный выпот"),
+        ("Pleural Other", "Другая патология плевры"),
         ("Pneumonia", "Пневмония"),
         ("Pneumothorax", "Пневмоторакс"),
-        ("Consolidation", "Консолидация"),
-        ("Edema", "Отёк"),
-        ("Emphysema", "Эмфизема"),
-        ("Fibrosis", "Фиброз"),
-        ("Pleural_Thickening", "Утолщение плевры"),
-        ("Hernia", "Грыжа"),
+        ("Support Devices", "Медицинские устройства"),
     ]
 
     def __init__(self, settings):
@@ -1449,7 +1498,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ---
 
-## ФАЗА 3: Расширение Go-бэкенда (2–3 дня)
+## ФАЗА 3: Расширение Go-бэкенда (2–3 дня) — ⬜ НЕ НАЧАТО → ветка `feature/analysis-backend`
 
 ### 3.1 Новый файл: `backend/internal/domain/analysis.go`
 
@@ -1756,7 +1805,7 @@ analysis := api.Group("/analysis")
 
 ---
 
-## ФАЗА 4: Изменения фронтенда (2–3 дня)
+## ФАЗА 4: Изменения фронтенда (2–3 дня) — ⬜ НЕ НАЧАТО → ветка `feature/analysis-frontend`
 
 ### 4.1 Переписать `frontend/src/types/analysis.ts`
 
@@ -1988,7 +2037,7 @@ export const ANALYSIS_STATUS_COLORS = {
 
 ---
 
-## ФАЗА 5: Инфраструктура (1–2 дня)
+## ФАЗА 5: Инфраструктура (1–2 дня) — ⬜ НЕ НАЧАТО → ветка `feature/docker`
 
 ### 5.1 `docker-compose.yml` (корень проекта)
 
