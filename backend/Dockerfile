@@ -27,8 +27,8 @@ RUN apk --no-cache add ca-certificates
 # Copy binary from builder
 COPY --from=builder /app/main .
 
-# Create uploads directory
-RUN mkdir -p /app/uploads
+# Create uploads directory with heatmaps subdirectory
+RUN mkdir -p /app/uploads/heatmaps
 
 # Expose port
 EXPOSE 8080
