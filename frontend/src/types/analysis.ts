@@ -2,6 +2,7 @@ export interface AnalysisResult {
   id: string
   imageId: string
   patientId: string
+  patientName: string
   imageType: 'chest' | 'bone'
   overallClassification: 'normal' | 'pathology'
   heatmapPath: string | null

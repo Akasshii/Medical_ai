@@ -15,16 +15,18 @@ import {
   Timeline,
   Upload,
   message,
-  Image,
   Divider,
   Spin,
   Modal,
+  Popconfirm,
 } from 'antd'
 import {
   ArrowLeftOutlined,
   CalendarOutlined,
+  DeleteOutlined,
   MedicineBoxOutlined,
   FileImageOutlined,
+  ReloadOutlined,
   UploadOutlined,
   UserOutlined,
   ExperimentOutlined,
@@ -52,6 +54,7 @@ export const PatientDetailNewPage = () => {
   const [uploading, setUploading] = useState(false)
   const [analyzingImageId, setAnalyzingImageId] = useState<string | null>(null)
   const [selectedAnalysis, setSelectedAnalysis] = useState<AnalysisResult | null>(null)
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(null)
 
   useEffect(() => {
     loadPatient()
@@ -99,9 +102,11 @@ export const PatientDetailNewPage = () => {
     if (!id) return false
     setUploading(true)
     try {
-      await uploadApi.uploadImage(file, id, 'xray', 'Рентгеновский снимок')
+      const uploaded = await uploadApi.uploadImage(file, id, 'xray', 'Рентгеновский снимок')
       message.success('Изображение успешно загружено')
       loadImages()
+      // Auto-run AI analysis after upload
+      handleAnalyze(uploaded.id)
       return false
     } catch (error: any) {
       message.error(error?.response?.data?.error || 'Ошибка загрузки изображения')
@@ -126,6 +131,23 @@ export const PatientDetailNewPage = () => {
       })
     } finally {
       setAnalyzingImageId(null)
+    }
+  }
+
+  const handleReAnalyze = async (imageId: string) => {
+    if (!id) return
+    setSelectedAnalysis(null)
+    await handleAnalyze(imageId)
+  }
+
+  const handleDeleteAnalysis = async (analysisId: string) => {
+    try {
+      await analysisApi.deleteAnalysis(analysisId)
+      message.success('Анализ удалён')
+      setSelectedAnalysis(null)
+      loadAnalyses()
+    } catch (error: any) {
+      message.error(error?.response?.data?.error || 'Ошибка удаления анализа')
     }
   }
 
@@ -302,14 +324,26 @@ export const PatientDetailNewPage = () => {
                       {images.map((img) => {
                         const imgAnalyses = getAnalysesForImage(img.id)
                         const isAnalyzing = analyzingImageId === img.id
+                        const latestAnalysis = imgAnalyses.length > 0 ? imgAnalyses[0] : null
 
                         return (
                           <Col key={img.id} xs={24} sm={12} md={8} lg={6}>
-                            <Card size="small" style={{ overflow: 'hidden' }}>
-                              <Image
+                            <Card
+                              size="small"
+                              style={{ overflow: 'hidden', cursor: 'pointer' }}
+                              hoverable
+                              onClick={() => {
+                                if (imgAnalyses.length > 0) {
+                                  setSelectedImageId(img.id)
+                                } else {
+                                  setSelectedAnalysis({ noResult: true } as any)
+                                }
+                              }}
+                            >
+                              <img
                                 src={uploadApi.getImageUrl(img.id)}
                                 alt={img.fileName}
-                                style={{ width: '100%', height: 180, objectFit: 'cover' }}
+                                style={{ width: '100%', height: 180, objectFit: 'cover', display: 'block' }}
                               />
                               <div style={{ marginTop: 8 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>{img.fileName}</Text>
@@ -317,29 +351,32 @@ export const PatientDetailNewPage = () => {
                                 <Text type="secondary" style={{ fontSize: 12 }}>{formatDate(img.createdAt)}</Text>
                               </div>
 
-                              <Button
-                                type="primary"
-                                icon={isAnalyzing ? <Spin size="small" /> : <ExperimentOutlined />}
-                                size="small"
-                                block
-                                style={{ marginTop: 8 }}
-                                onClick={() => handleAnalyze(img.id)}
-                                loading={isAnalyzing}
-                              >
-                                {isAnalyzing ? 'Анализ...' : 'AI Анализ'}
-                              </Button>
+                              {isAnalyzing && (
+                                <div style={{ marginTop: 8, textAlign: 'center' }}>
+                                  <Spin size="small" /> <Text type="secondary" style={{ fontSize: 12 }}>Анализ...</Text>
+                                </div>
+                              )}
 
                               {imgAnalyses.length > 0 && (
-                                <div style={{ marginTop: 8 }}>
+                                <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                                   {imgAnalyses.map((a) => (
-                                    <Tag
-                                      key={a.id}
-                                      color={a.overallClassification === 'normal' ? 'green' : 'red'}
-                                      style={{ cursor: 'pointer', marginBottom: 4 }}
-                                      onClick={() => setSelectedAnalysis(a)}
-                                    >
-                                      {a.overallClassification === 'normal' ? 'Норма' : 'Патология'}
-                                    </Tag>
+                                    <span key={a.id}>
+                                      <Tag
+                                        color={a.overallClassification === 'normal' ? 'green' : 'red'}
+                                        style={{ marginBottom: 0 }}
+                                      >
+                                        {a.overallClassification === 'normal' ? 'Норма' : 'Патология'}
+                                      </Tag>
+                                      {a.findings?.filter(f => f.confidence > 0.5).slice(0, 3).map((f) => (
+                                        <Tag
+                                          key={f.id}
+                                          color={f.severity === 'high' ? 'red' : f.severity === 'medium' ? 'orange' : 'blue'}
+                                          style={{ marginBottom: 0 }}
+                                        >
+                                          {f.typeRu}
+                                        </Tag>
+                                      ))}
+                                    </span>
                                   ))}
                                 </div>
                               )}
@@ -374,6 +411,7 @@ export const PatientDetailNewPage = () => {
                         key={analysis.id}
                         analysis={analysis}
                         onClick={() => setSelectedAnalysis(analysis)}
+                        onDelete={handleDeleteAnalysis}
                       />
                     ))}
                   </Space>
@@ -400,7 +438,7 @@ export const PatientDetailNewPage = () => {
         footer={null}
         width={900}
         title={
-          selectedAnalysis && (
+          selectedAnalysis && !('noResult' in selectedAnalysis) ? (
             <Space>
               <Text strong>Результат анализа</Text>
               <Tag color="blue">
@@ -410,10 +448,22 @@ export const PatientDetailNewPage = () => {
                 {selectedAnalysis.overallClassification === 'normal' ? 'Норма' : 'Патология'}
               </Tag>
             </Space>
+          ) : (
+            <Text strong>Результат анализа</Text>
           )
         }
       >
-        {selectedAnalysis && (
+        {selectedAnalysis && 'noResult' in selectedAnalysis && (
+          <Empty
+            description="Анализ не найден"
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+          >
+            <Text type="secondary">
+              Анализ в процессе или ещё не запущен для этого снимка
+            </Text>
+          </Empty>
+        )}
+        {selectedAnalysis && !('noResult' in selectedAnalysis) && (
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
             <XRayViewer
               imageUrl={uploadApi.getImageUrl(selectedAnalysis.imageId)}
@@ -480,6 +530,89 @@ export const PatientDetailNewPage = () => {
                   ))}
                 </Space>
               </Card>
+            )}
+
+            <Divider />
+            <Space>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => handleReAnalyze(selectedAnalysis.imageId)}
+              >
+                Повторный анализ
+              </Button>
+              <Popconfirm
+                title="Удалить анализ?"
+                description="Результат анализа будет удалён без возможности восстановления"
+                onConfirm={() => handleDeleteAnalysis(selectedAnalysis.id)}
+                okText="Удалить"
+                cancelText="Отмена"
+                okButtonProps={{ danger: true }}
+              >
+                <Button danger icon={<DeleteOutlined />}>
+                  Удалить анализ
+                </Button>
+              </Popconfirm>
+            </Space>
+          </Space>
+        )}
+      </Modal>
+
+      {/* Image analyses history modal */}
+      <Modal
+        open={!!selectedImageId}
+        onCancel={() => setSelectedImageId(null)}
+        footer={null}
+        width={700}
+        title={
+          <Space>
+            <Text strong>Все исследования снимка</Text>
+            <Tag color="blue">{getAnalysesForImage(selectedImageId || '').length} шт.</Tag>
+          </Space>
+        }
+      >
+        {selectedImageId && (
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <div style={{ textAlign: 'center' }}>
+              <img
+                src={uploadApi.getImageUrl(selectedImageId)}
+                alt="Снимок"
+                style={{ maxHeight: 200, objectFit: 'contain', borderRadius: 8 }}
+              />
+            </div>
+
+            <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+              <Text type="secondary">История исследований:</Text>
+              <Button
+                icon={<ReloadOutlined />}
+                size="small"
+                onClick={() => {
+                  setSelectedImageId(null)
+                  handleAnalyze(selectedImageId)
+                }}
+              >
+                Новый анализ
+              </Button>
+            </Space>
+
+            {getAnalysesForImage(selectedImageId).length > 0 ? (
+              <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                {getAnalysesForImage(selectedImageId).map((a) => (
+                  <AnalysisCard
+                    key={a.id}
+                    analysis={a}
+                    onClick={() => {
+                      setSelectedImageId(null)
+                      setSelectedAnalysis(a)
+                    }}
+                    onDelete={handleDeleteAnalysis}
+                  />
+                ))}
+              </Space>
+            ) : (
+              <Empty
+                description="Нет исследований для этого снимка"
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+              />
             )}
           </Space>
         )}

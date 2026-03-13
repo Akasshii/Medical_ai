@@ -134,6 +134,7 @@ func main() {
 			analysis.GET("/patient/:patientId", authMiddleware.Authenticate(), analysisHandler.GetByPatientID)
 			analysis.GET("/heatmap/:id", analysisHandler.ServeHeatmap) // Публичный доступ для <img>
 			analysis.GET("/:id", authMiddleware.Authenticate(), analysisHandler.GetByID)
+			analysis.DELETE("/:id", authMiddleware.Authenticate(), analysisHandler.DeleteAnalysis)
 		}
 	}
 

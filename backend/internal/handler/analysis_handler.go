@@ -130,6 +130,21 @@ func (h *AnalysisHandler) ServeHeatmap(c *gin.Context) {
 	c.File(filePath)
 }
 
+// DeleteAnalysis удаляет результат анализа
+// DELETE /api/analysis/:id
+func (h *AnalysisHandler) DeleteAnalysis(c *gin.Context) {
+	id := c.Param("id")
+
+	if err := h.analysisUseCase.Delete(id); err != nil {
+		log.Printf("[DeleteAnalysis] Error deleting analysis %s: %v", id, err)
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	log.Printf("[DeleteAnalysis] Analysis deleted: %s", id)
+	c.JSON(http.StatusOK, gin.H{"message": "analysis deleted"})
+}
+
 // GetByID возвращает результат анализа по ID
 // GET /api/analysis/:id
 func (h *AnalysisHandler) GetByID(c *gin.Context) {

@@ -44,16 +44,19 @@ func (r *AnalysisResultRepository) Create(result *domain.AnalysisResult) error {
 
 func (r *AnalysisResultRepository) GetByID(id string) (*domain.AnalysisResult, error) {
 	query := `
-		SELECT id, image_id, patient_id, image_type, overall_classification,
-			   heatmap_path, processing_time_ms, status, error_message, created_at
-		FROM analysis_results
-		WHERE id = $1
+		SELECT ar.id, ar.image_id, ar.patient_id, COALESCE(p.full_name, '') AS patient_name,
+			   ar.image_type, ar.overall_classification,
+			   ar.heatmap_path, ar.processing_time_ms, ar.status, ar.error_message, ar.created_at
+		FROM analysis_results ar
+		LEFT JOIN patients p ON ar.patient_id = p.id
+		WHERE ar.id = $1
 	`
 	result := &domain.AnalysisResult{}
 	err := r.db.QueryRow(query, id).Scan(
 		&result.ID,
 		&result.ImageID,
 		&result.PatientID,
+		&result.PatientName,
 		&result.ImageType,
 		&result.OverallClassification,
 		&result.HeatmapPath,
@@ -73,11 +76,13 @@ func (r *AnalysisResultRepository) GetByID(id string) (*domain.AnalysisResult, e
 
 func (r *AnalysisResultRepository) GetByImageID(imageID string) (*domain.AnalysisResult, error) {
 	query := `
-		SELECT id, image_id, patient_id, image_type, overall_classification,
-			   heatmap_path, processing_time_ms, status, error_message, created_at
-		FROM analysis_results
-		WHERE image_id = $1
-		ORDER BY created_at DESC
+		SELECT ar.id, ar.image_id, ar.patient_id, COALESCE(p.full_name, '') AS patient_name,
+			   ar.image_type, ar.overall_classification,
+			   ar.heatmap_path, ar.processing_time_ms, ar.status, ar.error_message, ar.created_at
+		FROM analysis_results ar
+		LEFT JOIN patients p ON ar.patient_id = p.id
+		WHERE ar.image_id = $1
+		ORDER BY ar.created_at DESC
 		LIMIT 1
 	`
 	result := &domain.AnalysisResult{}
@@ -85,6 +90,7 @@ func (r *AnalysisResultRepository) GetByImageID(imageID string) (*domain.Analysi
 		&result.ID,
 		&result.ImageID,
 		&result.PatientID,
+		&result.PatientName,
 		&result.ImageType,
 		&result.OverallClassification,
 		&result.HeatmapPath,
@@ -104,11 +110,13 @@ func (r *AnalysisResultRepository) GetByImageID(imageID string) (*domain.Analysi
 
 func (r *AnalysisResultRepository) GetByPatientID(patientID string) ([]domain.AnalysisResult, error) {
 	query := `
-		SELECT id, image_id, patient_id, image_type, overall_classification,
-			   heatmap_path, processing_time_ms, status, error_message, created_at
-		FROM analysis_results
-		WHERE patient_id = $1
-		ORDER BY created_at DESC
+		SELECT ar.id, ar.image_id, ar.patient_id, COALESCE(p.full_name, '') AS patient_name,
+			   ar.image_type, ar.overall_classification,
+			   ar.heatmap_path, ar.processing_time_ms, ar.status, ar.error_message, ar.created_at
+		FROM analysis_results ar
+		LEFT JOIN patients p ON ar.patient_id = p.id
+		WHERE ar.patient_id = $1
+		ORDER BY ar.created_at DESC
 	`
 	rows, err := r.db.Query(query, patientID)
 	if err != nil {
@@ -123,6 +131,7 @@ func (r *AnalysisResultRepository) GetByPatientID(patientID string) ([]domain.An
 			&result.ID,
 			&result.ImageID,
 			&result.PatientID,
+			&result.PatientName,
 			&result.ImageType,
 			&result.OverallClassification,
 			&result.HeatmapPath,
@@ -142,10 +151,12 @@ func (r *AnalysisResultRepository) GetByPatientID(patientID string) ([]domain.An
 
 func (r *AnalysisResultRepository) GetAll() ([]domain.AnalysisResult, error) {
 	query := `
-		SELECT id, image_id, patient_id, image_type, overall_classification,
-			   heatmap_path, processing_time_ms, status, error_message, created_at
-		FROM analysis_results
-		ORDER BY created_at DESC
+		SELECT ar.id, ar.image_id, ar.patient_id, COALESCE(p.full_name, '') AS patient_name,
+			   ar.image_type, ar.overall_classification,
+			   ar.heatmap_path, ar.processing_time_ms, ar.status, ar.error_message, ar.created_at
+		FROM analysis_results ar
+		LEFT JOIN patients p ON ar.patient_id = p.id
+		ORDER BY ar.created_at DESC
 	`
 	rows, err := r.db.Query(query)
 	if err != nil {
@@ -160,6 +171,7 @@ func (r *AnalysisResultRepository) GetAll() ([]domain.AnalysisResult, error) {
 			&result.ID,
 			&result.ImageID,
 			&result.PatientID,
+			&result.PatientName,
 			&result.ImageType,
 			&result.OverallClassification,
 			&result.HeatmapPath,
@@ -194,6 +206,21 @@ func (r *AnalysisResultRepository) Update(ar *domain.AnalysisResult) error {
 		ar.ErrorMessage,
 		ar.ID,
 	)
+	if err != nil {
+		return err
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return errors.New("analysis result not found")
+	}
+	return nil
+}
+
+func (r *AnalysisResultRepository) Delete(id string) error {
+	result, err := r.db.Exec("DELETE FROM analysis_results WHERE id = $1", id)
 	if err != nil {
 		return err
 	}
@@ -292,6 +319,11 @@ func (r *AnalysisFindingRepository) GetByAnalysisID(analysisID string) ([]domain
 	return findings, nil
 }
 
+func (r *AnalysisFindingRepository) DeleteByAnalysisID(analysisID string) error {
+	_, err := r.db.Exec("DELETE FROM analysis_findings WHERE analysis_id = $1", analysisID)
+	return err
+}
+
 // =====================================================
 // AnalysisClassificationRepository
 // =====================================================
@@ -348,4 +380,9 @@ func (r *AnalysisClassificationRepository) GetByAnalysisID(analysisID string) ([
 	}
 
 	return classifications, nil
+}
+
+func (r *AnalysisClassificationRepository) DeleteByAnalysisID(analysisID string) error {
+	_, err := r.db.Exec("DELETE FROM analysis_classifications WHERE analysis_id = $1", analysisID)
+	return err
 }

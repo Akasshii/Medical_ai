@@ -43,6 +43,11 @@ export const analysisApi = {
     return data
   },
 
+  /** Удалить анализ */
+  deleteAnalysis: async (id: string): Promise<void> => {
+    await api.delete(`/analysis/${id}`)
+  },
+
   /** Получить URL хитмапа */
   getHeatmapUrl: (analysisId: string): string => {
     return `${API_BASE_URL}/analysis/heatmap/${analysisId}`
