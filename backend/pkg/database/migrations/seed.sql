@@ -20,7 +20,7 @@ INSERT INTO users (id, email, password_hash, name, role, created_at)
 VALUES (
     'usr-001',
     'doctor@test.com',
-    '$2a$10$N9qo8uLOickgx2ZMRZoMy.MqrqQvpxPySlPuCy1.YHKLykfZH9.Oi',
+    '$2a$10$Y9/YnhIRCpmMHE75E/lWS.BCHJNXJlkZfh7.UlWnjkTxRlX4qWioa',
     'Тестовый Доктор',
     'doctor',
     NOW()
