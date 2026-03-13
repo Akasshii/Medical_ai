@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Card, Space, Tag, Typography, Empty, Spin, Row, Col, Select, Modal, Descriptions } from 'antd'
+import { Card, Space, Tag, Typography, Empty, Spin, Row, Col, Select, Modal, Descriptions, Button, Divider, Popconfirm, message } from 'antd'
+import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import { analysisApi } from '@/api/analysis.api'
 import { uploadApi } from '@/api/upload.api'
 import { AnalysisCard } from '@/components/analysis/AnalysisCard'
@@ -33,6 +34,29 @@ export const AnalysisPage = () => {
       console.error('Ошибка загрузки анализов:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleDeleteAnalysis = async (analysisId: string) => {
+    try {
+      await analysisApi.deleteAnalysis(analysisId)
+      message.success('Анализ удалён')
+      setSelectedAnalysis(null)
+      loadData()
+    } catch (error: any) {
+      message.error(error?.response?.data?.error || 'Ошибка удаления анализа')
+    }
+  }
+
+  const handleReAnalyze = async (imageId: string, patientId: string) => {
+    setSelectedAnalysis(null)
+    try {
+      message.loading({ content: 'AI-анализ запущен...', key: 'reanalyze', duration: 0 })
+      await analysisApi.analyzeImage(imageId, patientId)
+      message.success({ content: 'Анализ завершён!', key: 'reanalyze' })
+      loadData()
+    } catch (error: any) {
+      message.error({ content: error?.response?.data?.error || 'Ошибка при запуске анализа', key: 'reanalyze' })
     }
   }
 
@@ -139,6 +163,7 @@ export const AnalysisPage = () => {
                 key={analysis.id}
                 analysis={analysis}
                 onClick={() => setSelectedAnalysis(analysis)}
+                onDelete={handleDeleteAnalysis}
               />
             ))}
           </Space>
@@ -254,6 +279,28 @@ export const AnalysisPage = () => {
                 </Space>
               </Card>
             )}
+
+            <Divider />
+            <Space>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => handleReAnalyze(selectedAnalysis.imageId, selectedAnalysis.patientId)}
+              >
+                Повторный анализ
+              </Button>
+              <Popconfirm
+                title="Удалить анализ?"
+                description="Результат анализа будет удалён без возможности восстановления"
+                onConfirm={() => handleDeleteAnalysis(selectedAnalysis.id)}
+                okText="Удалить"
+                cancelText="Отмена"
+                okButtonProps={{ danger: true }}
+              >
+                <Button danger icon={<DeleteOutlined />}>
+                  Удалить анализ
+                </Button>
+              </Popconfirm>
+            </Space>
           </Space>
         )}
       </Modal>

@@ -35,6 +35,7 @@ type AnalysisResultRepository interface {
 	GetByPatientID(patientID string) ([]AnalysisResult, error)
 	GetAll() ([]AnalysisResult, error)
 	Update(result *AnalysisResult) error
+	Delete(id string) error
 	GetStats() (*DashboardStats, error)
 }
 
@@ -42,10 +43,12 @@ type AnalysisResultRepository interface {
 type AnalysisFindingRepository interface {
 	CreateBatch(findings []AnalysisFinding) error
 	GetByAnalysisID(analysisID string) ([]AnalysisFinding, error)
+	DeleteByAnalysisID(analysisID string) error
 }
 
 // AnalysisClassificationRepository определяет интерфейс для работы с классификациями
 type AnalysisClassificationRepository interface {
 	CreateBatch(classifications []AnalysisClassification) error
 	GetByAnalysisID(analysisID string) ([]AnalysisClassification, error)
+	DeleteByAnalysisID(analysisID string) error
 }

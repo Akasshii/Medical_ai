@@ -304,6 +304,30 @@ func (uc *AnalysisUseCaseImpl) GetStats() (*domain.DashboardStats, error) {
 	return uc.resultRepo.GetStats()
 }
 
+func (uc *AnalysisUseCaseImpl) Delete(id string) error {
+	// Удаляем связанные данные
+	if err := uc.findingRepo.DeleteByAnalysisID(id); err != nil {
+		log.Printf("[Delete] Warning: failed to delete findings: %v", err)
+	}
+	if err := uc.classificationRepo.DeleteByAnalysisID(id); err != nil {
+		log.Printf("[Delete] Warning: failed to delete classifications: %v", err)
+	}
+
+	// Удаляем heatmap файл если есть
+	heatmapPath := filepath.Join(uc.uploadDir, "heatmaps", id+".png")
+	if err := os.Remove(heatmapPath); err != nil && !os.IsNotExist(err) {
+		log.Printf("[Delete] Warning: failed to delete heatmap file: %v", err)
+	}
+
+	// Удаляем запись анализа
+	if err := uc.resultRepo.Delete(id); err != nil {
+		return fmt.Errorf("failed to delete analysis: %w", err)
+	}
+
+	log.Printf("[Delete] Analysis deleted: ID=%s", id)
+	return nil
+}
+
 // enrichResult подгружает findings и classifications для результата
 func (uc *AnalysisUseCaseImpl) enrichResult(result *domain.AnalysisResult) (*domain.AnalysisResult, error) {
 	findings, err := uc.findingRepo.GetByAnalysisID(result.ID)

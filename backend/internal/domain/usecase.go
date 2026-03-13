@@ -32,6 +32,7 @@ type AnalysisUseCase interface {
 	GetByPatientID(patientID string) ([]AnalysisResult, error)
 	GetAll() ([]AnalysisResult, error)
 	GetStats() (*DashboardStats, error)
+	Delete(id string) error
 }
 
 // AuthResponse содержит данные ответа при аутентификации

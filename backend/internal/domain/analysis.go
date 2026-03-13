@@ -7,6 +7,7 @@ type AnalysisResult struct {
 	ID                    string                   `json:"id"`
 	ImageID               string                   `json:"imageId"`
 	PatientID             string                   `json:"patientId"`
+	PatientName           string                   `json:"patientName"`
 	ImageType             string                   `json:"imageType"`
 	OverallClassification string                   `json:"overallClassification"`
 	HeatmapPath           *string                  `json:"heatmapPath,omitempty"`
