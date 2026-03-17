@@ -4,11 +4,11 @@ import { DashboardPage } from '@/pages/Dashboard'
 import { PatientsPage } from '@/pages/Patients'
 import { PatientDetailNewPage } from '@/pages/PatientDetailNew'
 import { AnalysisPage } from '@/pages/Analysis'
-import { ReportsSystemPage } from '@/pages/ReportsSystem'
-import { ReportsPatientsPage } from '@/pages/ReportsPatients'
 import { ProfilePage } from '@/pages/Profile'
 import { SettingsPage } from '@/pages/Settings'
 import { LoginPage } from '@/pages/Login'
+import { RegisterPage } from '@/pages/Register'
+import { ForgotPasswordPage } from '@/pages/ForgotPassword'
 import { ROUTES } from '@/utils/constants'
 import { useAuthStore } from '@/store/authStore'
 
@@ -34,8 +34,6 @@ export const router = createBrowserRouter([
       { path: ROUTES.PATIENTS, element: <PatientsPage /> },
       { path: ROUTES.PATIENT_DETAIL, element: <PatientDetailNewPage /> },
       { path: ROUTES.ANALYSIS, element: <AnalysisPage /> },
-      { path: ROUTES.REPORTS_SYSTEM, element: <ReportsSystemPage /> },
-      { path: ROUTES.REPORTS_PATIENTS, element: <ReportsPatientsPage /> },
       { path: ROUTES.PROFILE, element: <ProfilePage /> },
       { path: ROUTES.SETTINGS, element: <SettingsPage /> },
     ],
@@ -43,6 +41,14 @@ export const router = createBrowserRouter([
   {
     path: ROUTES.LOGIN,
     element: <LoginPage />,
+  },
+  {
+    path: ROUTES.REGISTER,
+    element: <RegisterPage />,
+  },
+  {
+    path: ROUTES.FORGOT_PASSWORD,
+    element: <ForgotPasswordPage />,
   },
   {
     path: '*',

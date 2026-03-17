@@ -1,11 +1,11 @@
 export const ROUTES = {
     LOGIN: '/login',
+    REGISTER: '/register',
+    FORGOT_PASSWORD: '/forgot-password',
     DASHBOARD: '/',
     PATIENTS: '/patients',
     PATIENT_DETAIL: '/patients/:id',
     ANALYSIS: '/analysis',
-    REPORTS_SYSTEM: '/reports/system',
-    REPORTS_PATIENTS: '/reports/patients',
     PROFILE: '/profile',
     SETTINGS: '/settings',
   } as const
