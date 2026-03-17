@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Card, Form, Input, Space, Typography, message } from 'antd'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { authApi } from '@/api/auth.api'
 import { ROUTES } from '@/utils/constants'
@@ -65,10 +65,16 @@ export const LoginPage = () => {
             >
               <Input.Password placeholder="••••••••" />
             </Form.Item>
+            <div style={{ textAlign: 'right', marginBottom: 12 }}>
+              <Link to={ROUTES.FORGOT_PASSWORD}>Забыли пароль?</Link>
+            </div>
             <Button type="primary" htmlType="submit" block loading={loading}>
               Войти
             </Button>
           </Form>
+          <div style={{ textAlign: 'center' }}>
+            <Link to={ROUTES.REGISTER}>Нет аккаунта? Зарегистрироваться →</Link>
+          </div>
         </Space>
       </Card>
     </div>

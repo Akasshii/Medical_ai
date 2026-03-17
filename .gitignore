@@ -36,3 +36,4 @@ ml-service/model_weights/*.pth
 **/*.pth
 notebooks/training_artifacts/**/tensorboard_logs/
 notebooks/training_artifacts/**/results.zip
+*.log
