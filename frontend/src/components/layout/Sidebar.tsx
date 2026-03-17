@@ -5,6 +5,8 @@ import {
     DashboardOutlined,
     TeamOutlined,
     ExperimentOutlined,
+    BarChartOutlined,
+    BookOutlined,
     SettingOutlined,
 } from '@ant-design/icons'
 import { ROUTES } from '@/utils/constants'
@@ -36,6 +38,18 @@ export const Sidebar: FC = () => {
             icon: <ExperimentOutlined />,
             label: 'Анализ снимков',
             onClick: () => navigate(ROUTES.ANALYSIS),
+        },
+        {
+            key: ROUTES.ANALYTICS,
+            icon: <BarChartOutlined />,
+            label: 'Аналитика',
+            onClick: () => navigate(ROUTES.ANALYTICS),
+        },
+        {
+            key: ROUTES.REFERENCE,
+            icon: <BookOutlined />,
+            label: 'Справочник',
+            onClick: () => navigate(ROUTES.REFERENCE),
         },
         {
             key: ROUTES.SETTINGS,

@@ -6,6 +6,8 @@ import { PatientDetailNewPage } from '@/pages/PatientDetailNew'
 import { AnalysisPage } from '@/pages/Analysis'
 import { ProfilePage } from '@/pages/Profile'
 import { SettingsPage } from '@/pages/Settings'
+import { AnalyticsPage } from '@/pages/Analytics'
+import { PathologyReferencePage } from '@/pages/PathologyReference'
 import { LoginPage } from '@/pages/Login'
 import { RegisterPage } from '@/pages/Register'
 import { ForgotPasswordPage } from '@/pages/ForgotPassword'
@@ -34,6 +36,8 @@ export const router = createBrowserRouter([
       { path: ROUTES.PATIENTS, element: <PatientsPage /> },
       { path: ROUTES.PATIENT_DETAIL, element: <PatientDetailNewPage /> },
       { path: ROUTES.ANALYSIS, element: <AnalysisPage /> },
+      { path: ROUTES.ANALYTICS, element: <AnalyticsPage /> },
+      { path: ROUTES.REFERENCE, element: <PathologyReferencePage /> },
       { path: ROUTES.PROFILE, element: <ProfilePage /> },
       { path: ROUTES.SETTINGS, element: <SettingsPage /> },
     ],

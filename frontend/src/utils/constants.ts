@@ -6,6 +6,8 @@ export const ROUTES = {
     PATIENTS: '/patients',
     PATIENT_DETAIL: '/patients/:id',
     ANALYSIS: '/analysis',
+    ANALYTICS: '/analytics',
+    REFERENCE: '/reference',
     PROFILE: '/profile',
     SETTINGS: '/settings',
   } as const
