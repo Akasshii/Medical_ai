@@ -6,6 +6,7 @@ import {
   EyeOutlined,
   RobotOutlined,
   BarChartOutlined,
+  LinkOutlined,
 } from '@ant-design/icons'
 import { analysisApi } from '@/api/analysis.api'
 import {
@@ -48,7 +49,7 @@ export const PathologyReferencePage = () => {
 
     const countByType: Record<string, number> = {}
     for (const a of analyses) {
-      for (const f of a.findings) {
+      for (const f of a.findings || []) {
         countByType[f.type] = (countByType[f.type] || 0) + 1
       }
     }
@@ -145,6 +146,24 @@ export const PathologyReferencePage = () => {
               <Paragraph style={{ margin: 0, paddingLeft: 20 }}>
                 Обнаружено: {s.count} раз из {s.total} анализов ({s.percent}%)
               </Paragraph>
+            </div>
+          )}
+
+          {p.references && p.references.length > 0 && (
+            <div>
+              <Space size={4} align="center" style={{ marginBottom: 4 }}>
+                <LinkOutlined style={{ color: '#eb2f96' }} />
+                <Text strong>Источники и материалы</Text>
+              </Space>
+              <ul style={{ margin: 0, paddingLeft: 36 }}>
+                {p.references.map((ref, i) => (
+                  <li key={i}>
+                    <a href={ref.url} target="_blank" rel="noopener noreferrer">
+                      {ref.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </Space>
