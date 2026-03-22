@@ -15,6 +15,11 @@ export const PATHOLOGY_NAMES: Record<string, string> = {
   'Hernia': 'Грыжа',
   'Fracture': 'Перелом',
   'No Finding': 'Без патологии',
+  'Enlarged Cardiomediastinum': 'Расширение средостения',
+  'Lung Opacity': 'Затемнение в лёгком',
+  'Lung Lesion': 'Образование в лёгком',
+  'Support Devices': 'Медицинские устройства',
+  'bone_abnormality': 'Аномалия кости',
 }
 
 export const PATHOLOGY_SEVERITY: Record<string, 'high' | 'medium' | 'low'> = {
@@ -33,4 +38,9 @@ export const PATHOLOGY_SEVERITY: Record<string, 'high' | 'medium' | 'low'> = {
   'Fibrosis': 'low',
   'Pleural Thickening': 'low',
   'Hernia': 'low',
+  'Enlarged Cardiomediastinum': 'low',
+  'Lung Opacity': 'medium',
+  'Lung Lesion': 'medium',
+  'Support Devices': 'low',
+  'bone_abnormality': 'high',
 }
