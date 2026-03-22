@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Card, Space, Tag, Typography, Empty, Spin, Row, Col, Select, Modal, Descriptions, Button, Divider, Popconfirm, message } from 'antd'
-import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
+import { useEffect, useMemo, useState } from 'react'
+import { Card, Space, Tag, Typography, Empty, Spin, Row, Col, Select, Modal, Descriptions, Button, Divider, Popconfirm, message, DatePicker, Input } from 'antd'
+import { DeleteOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { analysisApi } from '@/api/analysis.api'
 import { uploadApi } from '@/api/upload.api'
 import { AnalysisCard } from '@/components/analysis/AnalysisCard'
@@ -8,8 +8,13 @@ import { XRayViewer } from '@/components/analysis/XRayViewer'
 import { ConfidenceChart } from '@/components/analysis/ConfidenceChart'
 import type { AnalysisResult } from '@/types/analysis'
 import { SEVERITY_COLORS } from '@/utils/constants'
+import dayjs, { type Dayjs } from 'dayjs'
+import isBetween from 'dayjs/plugin/isBetween'
+
+dayjs.extend(isBetween)
 
 const { Title, Text } = Typography
+const { RangePicker } = DatePicker
 
 type TypeFilter = 'all' | 'chest' | 'bone'
 type ClassFilter = 'all' | 'normal' | 'pathology'
@@ -19,6 +24,8 @@ export const AnalysisPage = () => {
   const [analyses, setAnalyses] = useState<AnalysisResult[]>([])
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [classFilter, setClassFilter] = useState<ClassFilter>('all')
+  const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null)
+  const [searchName, setSearchName] = useState('')
   const [selectedAnalysis, setSelectedAnalysis] = useState<AnalysisResult | null>(null)
 
   useEffect(() => {
@@ -60,17 +67,44 @@ export const AnalysisPage = () => {
     }
   }
 
-  const filtered = analyses.filter((a) => {
-    if (typeFilter !== 'all' && a.imageType !== typeFilter) return false
-    if (classFilter !== 'all' && a.overallClassification !== classFilter) return false
-    return true
-  })
+  const hasActiveFilters = typeFilter !== 'all' || classFilter !== 'all' || dateRange !== null || searchName !== ''
+
+  const handleResetFilters = () => {
+    setTypeFilter('all')
+    setClassFilter('all')
+    setDateRange(null)
+    setSearchName('')
+  }
+
+  const filtered = useMemo(() => {
+    let result = analyses
+    if (typeFilter !== 'all') result = result.filter((a) => a.imageType === typeFilter)
+    if (classFilter !== 'all') result = result.filter((a) => a.overallClassification === classFilter)
+    if (dateRange) {
+      result = result.filter((a) => {
+        const date = dayjs(a.createdAt)
+        return date.isAfter(dateRange[0].startOf('day')) && date.isBefore(dateRange[1].endOf('day'))
+      })
+    }
+    if (searchName) {
+      result = result.filter((a) =>
+        a.patientName?.toLowerCase().includes(searchName.toLowerCase())
+      )
+    }
+    return result
+  }, [analyses, typeFilter, classFilter, dateRange, searchName])
 
   const stats = {
     total: analyses.length,
     normal: analyses.filter((a) => a.overallClassification === 'normal').length,
     pathology: analyses.filter((a) => a.overallClassification === 'pathology').length,
   }
+
+  const rangePresets: { label: string; value: [Dayjs, Dayjs] }[] = [
+    { label: 'Сегодня', value: [dayjs().startOf('day'), dayjs().endOf('day')] },
+    { label: 'Неделя', value: [dayjs().subtract(7, 'day').startOf('day'), dayjs().endOf('day')] },
+    { label: 'Месяц', value: [dayjs().subtract(1, 'month').startOf('day'), dayjs().endOf('day')] },
+  ]
 
   if (loading) {
     return (
@@ -128,30 +162,61 @@ export const AnalysisPage = () => {
 
       {/* Filters */}
       <Card size="small" style={{ marginBottom: 16 }}>
-        <Space wrap>
-          <Text strong>Фильтры:</Text>
-          <Select
-            value={typeFilter}
-            onChange={setTypeFilter}
-            style={{ width: 180 }}
-            options={[
-              { value: 'all', label: 'Все типы' },
-              { value: 'chest', label: 'Грудная клетка' },
-              { value: 'bone', label: 'Кости' },
-            ]}
-          />
-          <Select
-            value={classFilter}
-            onChange={setClassFilter}
-            style={{ width: 180 }}
-            options={[
-              { value: 'all', label: 'Все результаты' },
-              { value: 'normal', label: 'Норма' },
-              { value: 'pathology', label: 'Патология' },
-            ]}
-          />
-          <Text type="secondary">Найдено: {filtered.length}</Text>
-        </Space>
+        <Row gutter={[12, 12]} align="middle">
+          <Col xs={24} sm={12} md={6}>
+            <Select
+              value={typeFilter}
+              onChange={setTypeFilter}
+              style={{ width: '100%' }}
+              options={[
+                { value: 'all', label: 'Все типы' },
+                { value: 'chest', label: 'Грудная клетка' },
+                { value: 'bone', label: 'Кости' },
+              ]}
+            />
+          </Col>
+          <Col xs={24} sm={12} md={6}>
+            <Select
+              value={classFilter}
+              onChange={setClassFilter}
+              style={{ width: '100%' }}
+              options={[
+                { value: 'all', label: 'Все результаты' },
+                { value: 'normal', label: 'Норма' },
+                { value: 'pathology', label: 'Патология' },
+              ]}
+            />
+          </Col>
+          <Col xs={24} sm={12} md={6}>
+            <RangePicker
+              value={dateRange}
+              onChange={(dates) => setDateRange(dates as [Dayjs, Dayjs] | null)}
+              format="DD.MM.YYYY"
+              placeholder={['Дата от', 'Дата до']}
+              presets={rangePresets}
+              style={{ width: '100%' }}
+            />
+          </Col>
+          <Col xs={24} sm={12} md={6}>
+            <Input
+              placeholder="Поиск по ФИО"
+              prefix={<SearchOutlined />}
+              value={searchName}
+              onChange={(e) => setSearchName(e.target.value)}
+              allowClear
+            />
+          </Col>
+        </Row>
+
+        {/* Counter + reset */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
+          <Text type="secondary">Найдено: {filtered.length} анализов</Text>
+          {hasActiveFilters && (
+            <Button type="link" onClick={handleResetFilters} style={{ padding: 0 }}>
+              Сбросить фильтры
+            </Button>
+          )}
+        </div>
       </Card>
 
       {/* Analysis list */}
