@@ -21,15 +21,16 @@ import {
 import {
   LineChart,
   Line,
-  AreaChart,
-  Area,
   PieChart,
   Pie,
   Cell,
   BarChart,
   Bar,
+  ScatterChart,
+  Scatter,
   XAxis,
   YAxis,
+  ZAxis,
   CartesianGrid,
   Tooltip,
   Legend,
@@ -142,7 +143,7 @@ export const AnalyticsPage = () => {
   const topPathologies = useMemo(() => {
     const counts: Record<string, number> = {}
     for (const a of filtered) {
-      for (const f of a.findings) {
+      for (const f of a.findings || []) {
         counts[f.type] = (counts[f.type] || 0) + 1
       }
     }
@@ -157,32 +158,18 @@ export const AnalyticsPage = () => {
       }))
   }, [filtered])
 
-  // Chart 4: processing time by day
-  const timeByDay = useMemo(() => {
-    const map: Record<string, { sum: number; count: number }> = {}
-    for (const a of filtered) {
-      const key = formatDate(a.createdAt)
-      if (!map[key]) map[key] = { sum: 0, count: 0 }
-      map[key].sum += a.processingTimeMs
-      map[key].count++
-    }
-    const sorted = filtered
-      .map((a) => a.createdAt)
-      .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())
-    const seen = new Set<string>()
-    const result: { date: string; avgTime: number }[] = []
-    for (const d of sorted) {
-      const key = formatDate(d)
-      if (!seen.has(key)) {
-        seen.add(key)
-        const entry = map[key]
-        result.push({
-          date: key,
-          avgTime: +(entry.sum / entry.count / 1000).toFixed(1),
-        })
-      }
-    }
-    return result
+  // Chart 4: processing time per analysis (scatter)
+  const timeScatterData = useMemo(() => {
+    return filtered
+      .slice()
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+      .map((a, idx) => ({
+        index: idx + 1,
+        time: +(a.processingTimeMs / 1000).toFixed(2),
+        type: a.imageType,
+        patient: a.patientName,
+        date: formatDateTime(a.createdAt),
+      }))
   }, [filtered])
 
   const overallAvgTime =
@@ -237,8 +224,8 @@ export const AnalyticsPage = () => {
       title: 'Патологии',
       key: 'findings',
       render: (_: unknown, record) =>
-        record.findings.length > 0
-          ? record.findings
+        (record.findings?.length ?? 0) > 0
+          ? (record.findings || [])
               .map((f) => PATHOLOGY_NAMES[f.type] || f.typeRu || f.type)
               .join(', ')
           : '—',
@@ -405,29 +392,33 @@ export const AnalyticsPage = () => {
           <Card title="Анализы по дням" bordered={false}>
             {analysesByDay.length > 0 ? (
               <ResponsiveContainer width="100%" height={300}>
-                <AreaChart data={analysesByDay}>
+                <LineChart data={analysesByDay}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="date" />
                   <YAxis allowDecimals={false} />
                   <Tooltip />
                   <Legend />
-                  <Area
+                  <Line
                     type="monotone"
                     dataKey="total"
                     name="Всего"
                     stroke="#1890ff"
-                    fill="#1890ff"
-                    fillOpacity={0.15}
+                    strokeWidth={2}
+                    dot={{ r: 4 }}
+                    activeDot={{ r: 6 }}
+                    isAnimationActive={false}
                   />
-                  <Area
+                  <Line
                     type="monotone"
                     dataKey="pathology"
                     name="С патологией"
                     stroke="#f5222d"
-                    fill="#f5222d"
-                    fillOpacity={0.15}
+                    strokeWidth={2}
+                    dot={{ r: 4 }}
+                    activeDot={{ r: 6 }}
+                    isAnimationActive={false}
                   />
-                </AreaChart>
+                </LineChart>
               </ResponsiveContainer>
             ) : (
               <Empty description="Нет данных за выбранный период" />
@@ -443,6 +434,7 @@ export const AnalyticsPage = () => {
                 <PieChart>
                   <Pie
                     data={imageTypePie}
+                    isAnimationActive={false}
                     cx="50%"
                     cy="50%"
                     outerRadius={100}
@@ -484,7 +476,7 @@ export const AnalyticsPage = () => {
                     tick={{ fontSize: 12 }}
                   />
                   <Tooltip />
-                  <Bar dataKey="count" name="Количество">
+                  <Bar dataKey="count" name="Количество" isAnimationActive={false}>
                     {topPathologies.map((entry, idx) => (
                       <Cell key={idx} fill={entry.fill} />
                     ))}
@@ -500,14 +492,37 @@ export const AnalyticsPage = () => {
         {/* Chart 4: Processing time */}
         <Col xs={24} lg={12}>
           <Card title="Время анализа" bordered={false}>
-            {timeByDay.length > 0 ? (
+            {timeScatterData.length > 0 ? (
               <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={timeByDay}>
+                <ScatterChart margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis unit="с" />
+                  <XAxis
+                    type="number"
+                    dataKey="index"
+                    name="Анализ"
+                    label={{ value: 'Номер анализа', position: 'insideBottom', offset: -5, fontSize: 12 }}
+                    allowDecimals={false}
+                  />
+                  <YAxis
+                    type="number"
+                    dataKey="time"
+                    name="Время"
+                    unit="с"
+                  />
+                  <ZAxis range={[50, 50]} />
                   <Tooltip
-                    formatter={(val: number) => [`${val}с`, 'Среднее время']}
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null
+                      const d = payload[0].payload
+                      return (
+                        <div style={{ background: '#fff', border: '1px solid #e8e8e8', borderRadius: 6, padding: '8px 12px', fontSize: 13 }}>
+                          <div><strong>{d.patient}</strong></div>
+                          <div>{d.date}</div>
+                          <div>Время: <strong>{d.time}с</strong></div>
+                          <div>Тип: {d.type === 'chest' ? 'Грудная клетка' : 'Кости'}</div>
+                        </div>
+                      )
+                    }}
                   />
                   <Legend />
                   <ReferenceLine
@@ -521,15 +536,19 @@ export const AnalyticsPage = () => {
                       fontSize: 12,
                     }}
                   />
-                  <Line
-                    type="monotone"
-                    dataKey="avgTime"
-                    name="Время (с)"
-                    stroke="#1890ff"
-                    dot={{ r: 4 }}
-                    activeDot={{ r: 6 }}
+                  <Scatter
+                    name="Грудная клетка"
+                    data={timeScatterData.filter((d) => d.type === 'chest')}
+                    fill="#1890ff"
+                    isAnimationActive={false}
                   />
-                </LineChart>
+                  <Scatter
+                    name="Кости"
+                    data={timeScatterData.filter((d) => d.type === 'bone')}
+                    fill="#52c41a"
+                    isAnimationActive={false}
+                  />
+                </ScatterChart>
               </ResponsiveContainer>
             ) : (
               <Empty description="Нет данных за выбранный период" />
